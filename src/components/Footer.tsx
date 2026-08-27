@@ -1,40 +1,78 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, Heart, Shield, Sparkles, Terminal } from "lucide-react";
+import { BookOpen, Heart, Shield, Sparkles, Terminal, ArrowLeft, ShieldCheck, Bookmark } from "lucide-react";
 import { usePathname } from "next/navigation";
 
 export function Footer() {
   const pathname = usePathname();
 
-  // Oculta no leitor online
-  if (pathname.startsWith("/ler/")) {
-    return null;
+  // Páginas do Leitor (/ler/...) e Admin (/admin): Footer compacto e funcional compartilhado
+  const isReaderOrAdmin = pathname.startsWith("/ler/") || pathname.startsWith("/admin");
+
+  if (isReaderOrAdmin) {
+    const isReader = pathname.startsWith("/ler/");
+    return (
+      <footer className="mt-auto border-t border-border bg-card/90 py-4 text-xs text-muted-foreground font-sans transition-colors">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-primary hover:text-primary/80 font-medium transition-colors"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Voltar ao Catálogo
+            </Link>
+            <span className="text-border">|</span>
+            <span className="flex items-center gap-1 text-foreground/80">
+              {isReader ? (
+                <>
+                  <BookOpen className="h-3.5 w-3.5 text-accent" />
+                  Modo Leitor Digital
+                </>
+              ) : (
+                <>
+                  <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                  Painel de Gestão Editorial
+                </>
+              )}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-4 text-[11px]">
+            <span>© {new Date().getFullYear()} Livraria Online</span>
+            <span className="text-border">•</span>
+            <span className="text-muted-foreground">Ambiente Seguro</span>
+          </div>
+        </div>
+      </footer>
+    );
   }
 
+  // Footer completo para a Página Principal e demais páginas
   return (
-    <footer className="mt-auto border-t border-border bg-card/60 py-12 text-sm text-muted-foreground transition-colors">
+    <footer className="mt-auto border-t border-border bg-card/80 py-12 text-sm text-muted-foreground font-sans transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8">
         {/* Brand info */}
         <div className="space-y-3 md:col-span-2">
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white">
+            <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center text-primary-foreground">
               <BookOpen className="h-4 w-4" />
             </div>
-            <span className="text-base font-bold text-foreground">
-              Livraria<span className="text-indigo-600">Online</span>
+            <span className="font-display text-base font-bold text-foreground">
+              Livraria <span className="text-accent">Online</span>
             </span>
           </div>
           <p className="max-w-md text-xs leading-relaxed">
-            Plataforma completa de leitura digital e biblioteca pessoal. Acesse milhares de títulos, leia diretamente no seu navegador ou baixe para ler offline onde quiser.
+            Plataforma editorial de leitura digital e biblioteca pessoal. Acesse obras completas, leia diretamente no seu navegador com tipografia clássica ou baixe para leitura offline.
           </p>
           <div className="flex items-center gap-4 text-xs font-medium text-foreground/80 pt-2">
             <span className="flex items-center gap-1">
-              <Shield className="h-3.5 w-3.5 text-emerald-500" />
-              Download Seguro
+              <Shield className="h-3.5 w-3.5 text-accent" />
+              Acesso Seguro
             </span>
             <span className="flex items-center gap-1">
-              <Sparkles className="h-3.5 w-3.5 text-indigo-500" />
+              <Sparkles className="h-3.5 w-3.5 text-primary" />
               Leitor Integrado
             </span>
           </div>
@@ -72,24 +110,24 @@ export function Footer() {
         {/* Stack info */}
         <div className="space-y-3">
           <h4 className="text-xs font-semibold uppercase tracking-wider text-foreground">
-            Tecnologia
+            Identidade Editorial
           </h4>
           <p className="text-xs leading-relaxed">
-            Desenvolvido com <strong>Next.js 14 App Router</strong>, <strong>Prisma</strong>, <strong>MySQL</strong>, <strong>NextAuth</strong> e <strong>Shadcn UI</strong>.
+            Desenvolvido com <strong>Next.js 14</strong>, <strong>Prisma</strong>, <strong>NextAuth</strong> e componentes <strong>Shadcn UI</strong>.
           </p>
           <div className="pt-1">
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-secondary text-[11px] font-mono text-secondary-foreground">
-              <Terminal className="h-3 w-3" />
-              v1.0.0 • Production Ready
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-secondary text-[11px] font-sans text-secondary-foreground border border-border">
+              <Terminal className="h-3 w-3 text-accent" />
+              Edição Digital v1.0
             </span>
           </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pt-6 border-t border-border/40 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
         <p>© {new Date().getFullYear()} Livraria Online. Todos os direitos reservados.</p>
         <p className="flex items-center gap-1">
-          Feito com <Heart className="h-3.5 w-3.5 text-rose-500 fill-rose-500" /> para os amantes da leitura.
+          Feito com dedicação para a arte da leitura.
         </p>
       </div>
     </footer>

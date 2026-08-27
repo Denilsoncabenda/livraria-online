@@ -1,16 +1,42 @@
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { redirect } from "next/navigation";
 import { CatalogView } from "@/components/CatalogView";
+import { getStoredBanners } from "@/lib/banners";
 
 export const revalidate = 0; // Dynamic server rendering
 
-export default async function CatalogoPage({
+const DEFAULT_CATEGORIES = [
+  "Todos",
+  "Tecnologia",
+  "Ficção",
+  "Desenvolvimento Pessoal",
+  "Negócios",
+  "Filosofia",
+  "Ciência",
+  "Design",
+];
+
+export default async function HomePage({
   searchParams,
 }: {
-  searchParams?: { q?: string };
+  searchParams?: { q?: string; view?: string };
 }) {
   const session = await getServerSession(authOptions);
+
+  // Redirecionamento inteligente: se o usuário já estiver logado e entrar em localhost:3000,
+  // vai direto para o seu ambiente específico (Admin -> /admin, Leitor -> /biblioteca),
+  // a menos que esteja fazendo uma busca (?q=) ou navegando pelo catálogo (?view=catalog).
+  if (session?.user && !searchParams?.q && searchParams?.view !== "catalog") {
+    const role = (session.user as any).role;
+    if (role === "ADMIN") {
+      redirect("/admin");
+    } else {
+      redirect("/biblioteca");
+    }
+  }
+
   const query = searchParams?.q || "";
 
   // Busca todos os livros do banco
@@ -18,7 +44,20 @@ export default async function CatalogoPage({
     orderBy: { createdAt: "desc" },
   });
 
-  // Se o usuário estiver autenticado, busca os IDs dos livros salvos e comprados
+  // Extrai todas as categorias dinamicamente
+  const dbCategories = Array.from(
+    new Set(
+      livros
+        .map((l) => l.category?.trim())
+        .filter((c): c is string => Boolean(c && c !== "Todos"))
+    )
+  );
+
+  const allCategories = [
+    "Todos",
+    ...Array.from(new Set([...DEFAULT_CATEGORIES.slice(1), ...dbCategories])),
+  ];
+
   let userSavedBookIds: string[] = [];
   let userPurchasedBookIds: string[] = [];
 
@@ -35,7 +74,6 @@ export default async function CatalogoPage({
       .map((ub) => ub.bookId);
   }
 
-  // Mapeia os dados garantindo que campos Decimal virem numbers serializáveis
   const serializedBooks = livros.map((livro) => ({
     id: livro.id,
     title: livro.title,
@@ -48,6 +86,8 @@ export default async function CatalogoPage({
     pages: livro.pages,
   }));
 
+  const heroSlides = getStoredBanners();
+
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
       <CatalogView
@@ -55,6 +95,8 @@ export default async function CatalogoPage({
         userSavedBookIds={userSavedBookIds}
         userPurchasedBookIds={userPurchasedBookIds}
         initialQuery={query}
+        availableCategories={allCategories}
+        initialSlides={heroSlides}
       />
     </main>
   );

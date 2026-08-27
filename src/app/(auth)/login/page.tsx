@@ -10,7 +10,6 @@ import {
   Mail,
   ArrowRight,
   AlertCircle,
-  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,12 +22,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { toast } from "sonner";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/biblioteca";
+  const rawCallback = searchParams.get("callbackUrl");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -43,20 +43,31 @@ function LoginForm() {
     try {
       const res = await signIn("credentials", {
         redirect: false,
-        email,
+        email: email.trim(),
         password,
       });
 
       if (res?.error) {
-        setError("Email ou senha incorretos. Verifique seus dados.");
+
         toast.error("Falha ao entrar", {
-          description: "Verifique suas credenciais e tente novamente.",
+          description: "Verifique seu email e senha e tente novamente.",
         });
       } else {
         toast.success("Login realizado com sucesso!", {
-          description: "Redirecionando você...",
+          description: "Acessando seu painel...",
         });
-        router.push(callbackUrl);
+
+        // Consulta a sessão atual para redirecionar conforme o cargo do usuário
+        const sessionRes = await fetch("/api/auth/session");
+        const sessionData = await sessionRes.json();
+        const role = sessionData?.user?.role;
+
+        let targetUrl = rawCallback;
+        if (!targetUrl || targetUrl === "/") {
+          targetUrl = role === "ADMIN" ? "/admin" : "/biblioteca";
+        }
+
+        router.push(targetUrl);
         router.refresh();
       }
     } catch (err) {
@@ -66,30 +77,26 @@ function LoginForm() {
     }
   };
 
-  const handleDemoLogin = (demoEmail: string, demoPass: string) => {
-    setEmail(demoEmail);
-    setPassword(demoPass);
-  };
-
   return (
-    <Card className="shadow-xl border-border/80 backdrop-blur-sm">
+    <Card className="shadow-md border-border rounded-2xl bg-card">
       <CardHeader className="space-y-1 pb-4">
-        <CardTitle className="text-xl font-semibold">Entrar na Livraria</CardTitle>
-        <CardDescription>
-          Insira suas credenciais abaixo
+        <CardTitle className="font-display text-xl font-bold">Entrar na Livraria</CardTitle>
+        <CardDescription className="text-xs">
+          Insira suas credenciais de acesso
         </CardDescription>
       </CardHeader>
       <CardContent>
         {error && (
-          <div className="mb-4 flex items-center gap-2 p-3 text-sm rounded-lg bg-destructive/10 text-destructive border border-destructive/20 animate-in fade-in-50">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
+          <Alert variant="destructive" className="mb-4">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle className="text-xs font-semibold">Credenciais Inválidas</AlertTitle>
+            <AlertDescription className="text-xs">{error}</AlertDescription>
+          </Alert>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email" className="text-xs font-semibold">Email</Label>
             <div className="relative">
               <Mail className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
@@ -99,14 +106,14 @@ function LoginForm() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="pl-9"
+                className="pl-9 text-xs"
               />
             </div>
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label htmlFor="password">Senha</Label>
+              <Label htmlFor="password" className="text-xs font-semibold">Senha</Label>
             </div>
             <div className="relative">
               <Lock className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -117,15 +124,14 @@ function LoginForm() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="pl-9"
+                className="pl-9 text-xs"
               />
             </div>
           </div>
 
           <Button
             type="submit"
-            className="w-full"
-            variant="gradient"
+            className="w-full font-semibold bg-primary text-primary-foreground hover:bg-primary/90"
             disabled={loading}
           >
             {loading ? "Entrando..." : "Entrar na Conta"}
@@ -133,38 +139,9 @@ function LoginForm() {
           </Button>
         </form>
 
-        {/* Quick Demo Logins for easy testing */}
-        <div className="mt-6 pt-5 border-t border-border space-y-2.5">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span className="flex items-center gap-1 font-medium">
-              <Sparkles className="h-3 w-3 text-indigo-500" />
-              Contas de Demonstração para Testes:
-            </span>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="text-xs h-8 justify-start"
-              onClick={() => handleDemoLogin("admin@livraria.com", "admin123")}
-            >
-              <span className="font-semibold text-indigo-600 dark:text-indigo-400 mr-1">Admin</span>
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="text-xs h-8 justify-start"
-              onClick={() => handleDemoLogin("leitor@livraria.com", "leitor123")}
-            >
-              <span className="font-semibold text-purple-600 dark:text-purple-400 mr-1">Leitor</span>
-            </Button>
-          </div>
-        </div>
       </CardContent>
       <CardFooter className="flex justify-center border-t border-border/50 pt-4 pb-4">
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground font-sans">
           Ainda não tem uma conta?{" "}
           <Link
             href="/register"
@@ -180,19 +157,17 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <main className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-4 py-12 relative overflow-hidden bg-gradient-to-b from-background via-muted/30 to-background">
-      {/* Background glowing orbs */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-10 right-10 w-72 h-72 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
-
+    <main className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-4 py-12 relative bg-background">
       <div className="w-full max-w-md relative z-10 space-y-6">
         <div className="text-center space-y-2">
-          <div className="inline-flex h-12 w-12 rounded-2xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 items-center justify-center text-white shadow-lg shadow-indigo-500/25 mb-2">
-            <BookOpen className="h-6 w-6" />
+          <div className="inline-flex h-12 w-12 rounded-2xl bg-primary items-center justify-center text-primary-foreground shadow-sm mb-2">
+            <BookOpen className="h-6 w-6 text-accent" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">Bem-vindo de volta</h1>
-          <p className="text-sm text-muted-foreground">
-            Acesse sua conta para continuar suas leituras
+          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
+            Bem-vindo de volta
+          </h1>
+          <p className="text-xs text-muted-foreground font-sans">
+            Acesse sua conta para continuar suas leituras ou gerir o catálogo
           </p>
         </div>
 

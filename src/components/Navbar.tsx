@@ -1,20 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { useState } from "react";
 import {
   BookOpen,
   Library,
-  Search,
-  User,
   LogOut,
   PlusCircle,
   Menu,
   X,
-  Sparkles,
   ShieldCheck,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,32 +26,20 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { useTheme } from "@/components/providers/ThemeProvider";
 
 export function Navbar() {
   const { data: session } = useSession();
   const pathname = usePathname();
-  const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      router.push(`/?q=${encodeURIComponent(searchQuery.trim())}`);
-    } else {
-      router.push("/");
-    }
-  };
+  const { theme, toggleTheme } = useTheme();
 
   const user = session?.user as any;
   const isAdmin = user?.role === "ADMIN";
 
-  // Não exibe Navbar em tela cheia de leitura se desejado, ou exibe de forma sutil
+  // O leitor tem sua própria barra de ferramentas dedicada
   const isReaderPage = pathname.startsWith("/ler/");
-
-  if (isReaderPage) {
-    return null; // O leitor tem sua própria barra de ferramentas dedicada
-  }
+  if (isReaderPage) return null;
 
   const userInitials = user?.name
     ? user.name
@@ -64,95 +51,125 @@ export function Navbar() {
     : "U";
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/85 backdrop-blur-md transition-all">
+    <header className="sticky top-0 z-40 w-full border-b border-[hsl(var(--border))] bg-[hsl(var(--header-bg))] text-[hsl(var(--header-text))] shadow-petroleum-sm transition-colors duration-300">
       <div className="max-w-7xl mx-auto flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8 gap-4">
-        {/* Logo */}
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20 group-hover:scale-105 transition-transform">
+
+        {/* ── Logo / Marca ── */}
+        <Link href="/" className="flex items-center gap-3 group shrink-0">
+          <div className="h-9 w-9 rounded-lg bg-[hsl(var(--accent))] flex items-center justify-center text-[hsl(var(--header-bg))] shadow-gold-sm group-hover:scale-105 transition-transform duration-200">
             <BookOpen className="h-5 w-5" />
           </div>
           <div className="flex flex-col">
-            <span className="text-lg font-bold tracking-tight bg-gradient-to-r from-foreground via-foreground/90 to-muted-foreground bg-clip-text">
-              Livraria<span className="text-indigo-600 dark:text-indigo-400">Online</span>
+            <span className="font-display text-lg font-bold tracking-tight leading-none text-[hsl(var(--header-text))]">
+              Livraria<span className="text-[hsl(var(--accent))]">Online</span>
             </span>
-            <span className="text-[10px] text-muted-foreground -mt-1 font-medium tracking-wide">
-              LEIA & APRENDA
+            <span className="text-[10px] text-[hsl(var(--header-text)/0.60)] font-sans font-medium tracking-widest -mt-0.5 uppercase">
+              LEIA &amp; APRENDA
             </span>
           </div>
         </Link>
 
-        {/* Search Bar - Desktop */}
-        <form
-          onSubmit={handleSearch}
-          className="hidden md:flex flex-1 max-w-md mx-4 relative items-center"
-        >
-          <Search className="absolute left-3 h-4 w-4 text-muted-foreground pointer-events-none" />
-          <input
-            type="text"
-            placeholder="Buscar por título, autor ou assunto..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full h-9 pl-9 pr-4 rounded-full border border-input bg-muted/40 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-background transition-all"
-          />
-        </form>
-
-        {/* Navigation Links - Desktop */}
+        {/* ── Links de Navegação – Desktop ── */}
         <nav className="hidden md:flex items-center gap-1">
-          <Link href="/">
-            <Button
-              variant={pathname === "/" ? "secondary" : "ghost"}
-              className="gap-1.5 font-medium"
+          <Link href="/catalogo">
+            <button
+              className={`
+                flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium font-sans transition-colors
+                ${pathname === "/catalogo" || pathname === "/"
+                  ? "bg-[hsl(var(--accent)/0.20)] text-[hsl(var(--accent))] font-semibold"
+                  : "text-[hsl(var(--header-text)/0.80)] hover:bg-[hsl(var(--header-text)/0.08)] hover:text-[hsl(var(--header-text))]"
+                }
+              `}
             >
-              <BookOpen className="h-4 w-4 text-indigo-500" />
+              <BookOpen className="h-4 w-4" />
               Catálogo
-            </Button>
+            </button>
           </Link>
-          <Link href="/biblioteca">
-            <Button
-              variant={pathname === "/biblioteca" ? "secondary" : "ghost"}
-              className="gap-1.5 font-medium"
-            >
-              <Library className="h-4 w-4 text-purple-500" />
-              Minha Biblioteca
-            </Button>
-          </Link>
+
+          {session && (
+            <Link href="/biblioteca">
+              <button
+                className={`
+                  flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium font-sans transition-colors
+                  ${pathname === "/biblioteca"
+                    ? "bg-[hsl(var(--accent)/0.20)] text-[hsl(var(--accent))] font-semibold"
+                    : "text-[hsl(var(--header-text)/0.80)] hover:bg-[hsl(var(--header-text)/0.08)] hover:text-[hsl(var(--header-text))]"
+                  }
+                `}
+              >
+                <Library className="h-4 w-4" />
+                Minha Biblioteca
+              </button>
+            </Link>
+          )}
 
           {isAdmin && (
             <Link href="/admin">
-              <Button
-                variant={pathname === "/admin" ? "secondary" : "ghost"}
-                className="gap-1.5 font-medium text-indigo-600 dark:text-indigo-400"
+              <button
+                className={`
+                  flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium font-sans transition-colors
+                  ${pathname === "/admin"
+                    ? "bg-[hsl(var(--accent)/0.20)] text-[hsl(var(--accent))] font-semibold"
+                    : "text-[hsl(var(--header-text)/0.80)] hover:bg-[hsl(var(--header-text)/0.08)] hover:text-[hsl(var(--header-text))]"
+                  }
+                `}
               >
                 <PlusCircle className="h-4 w-4" />
-                Cadastrar Livro
-              </Button>
+                Painel Admin
+              </button>
             </Link>
           )}
         </nav>
 
-        {/* User Actions */}
-        <div className="hidden md:flex items-center gap-3">
+        {/* ── Ações do Utilizador – Desktop ── */}
+        <div className="hidden md:flex items-center gap-2">
+
+          {/* ── Botão Modo Claro / Escuro ── */}
+          <button
+            onClick={toggleTheme}
+            title={theme === "dark" ? "Mudar para Modo Claro" : "Mudar para Modo Escuro"}
+            className="
+              flex items-center justify-center h-9 w-9 rounded-full
+              border border-[hsl(var(--header-text)/0.18)]
+              text-[hsl(var(--header-text)/0.75)] hover:text-[hsl(var(--accent))]
+              hover:bg-[hsl(var(--header-text)/0.08)] hover:border-[hsl(var(--accent)/0.40)]
+              transition-all duration-200
+            "
+            aria-label="Alternar tema"
+            id="theme-toggle-btn"
+          >
+            {theme === "dark" ? (
+              <Sun className="h-4 w-4" />
+            ) : (
+              <Moon className="h-4 w-4" />
+            )}
+          </button>
+
           {session ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  className="relative h-10 w-10 rounded-full p-0 ring-2 ring-transparent hover:ring-indigo-500/30 transition-all"
+                <button
+                  className="
+                    h-9 w-9 rounded-full p-0 border-2
+                    border-[hsl(var(--accent)/0.40)] hover:border-[hsl(var(--accent))]
+                    ring-0 transition-all duration-200 cursor-pointer
+                  "
                 >
-                  <Avatar className="h-9 w-9">
-                    <AvatarFallback className="bg-gradient-to-tr from-indigo-600 to-purple-600 text-white font-medium text-xs">
+                  <Avatar className="h-full w-full">
+                    <AvatarFallback className="bg-[hsl(var(--accent))] text-[hsl(var(--header-bg))] font-bold text-xs">
                       {userInitials}
                     </AvatarFallback>
                   </Avatar>
-                </Button>
+                </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56" align="end">
+
+              <DropdownMenuContent className="w-56 bg-card border-border" align="end">
                 <DropdownMenuLabel className="font-normal">
                   <div className="flex flex-col space-y-1">
                     <div className="flex items-center justify-between">
-                      <p className="text-sm font-semibold leading-none">{user.name}</p>
+                      <p className="text-sm font-semibold leading-none font-sans">{user.name}</p>
                       {isAdmin && (
-                        <Badge variant="accent" className="text-[10px] px-1.5 py-0 h-4">
+                        <Badge className="text-[10px] px-1.5 py-0 h-4 bg-[hsl(var(--accent)/0.15)] text-[hsl(var(--accent))] border-[hsl(var(--accent)/0.30)] font-sans">
                           <ShieldCheck className="h-3 w-3 mr-0.5" />
                           ADMIN
                         </Badge>
@@ -163,25 +180,30 @@ export function Navbar() {
                     </p>
                   </div>
                 </DropdownMenuLabel>
+
                 <DropdownMenuSeparator />
+
                 <DropdownMenuItem asChild>
-                  <Link href="/biblioteca" className="w-full flex items-center">
-                    <Library className="mr-2 h-4 w-4 text-purple-500" />
+                  <Link href="/biblioteca" className="w-full flex items-center cursor-pointer">
+                    <Library className="mr-2 h-4 w-4 text-primary" />
                     Minha Biblioteca
                   </Link>
                 </DropdownMenuItem>
+
                 {isAdmin && (
                   <DropdownMenuItem asChild>
-                    <Link href="/admin" className="w-full flex items-center">
-                      <PlusCircle className="mr-2 h-4 w-4 text-indigo-500" />
-                      Gerenciar Livros
+                    <Link href="/admin" className="w-full flex items-center cursor-pointer">
+                      <PlusCircle className="mr-2 h-4 w-4 text-accent" />
+                      Painel Admin
                     </Link>
                   </DropdownMenuItem>
                 )}
+
                 <DropdownMenuSeparator />
+
                 <DropdownMenuItem
                   onClick={() => signOut({ callbackUrl: "/" })}
-                  className="text-destructive focus:text-destructive focus:bg-destructive/10"
+                  className="text-destructive focus:text-destructive focus:bg-destructive/10 cursor-pointer"
                 >
                   <LogOut className="mr-2 h-4 w-4" />
                   Sair da Conta
@@ -191,115 +213,141 @@ export function Navbar() {
           ) : (
             <div className="flex items-center gap-2">
               <Link href="/login">
-                <Button variant="ghost" size="sm">
+                <button className="
+                  px-4 py-1.5 text-sm font-medium rounded-lg font-sans
+                  border border-[hsl(var(--header-text)/0.25)]
+                  text-[hsl(var(--header-text)/0.85)]
+                  hover:bg-[hsl(var(--header-text)/0.08)] hover:text-[hsl(var(--header-text))]
+                  transition-colors
+                ">
                   Entrar
-                </Button>
+                </button>
               </Link>
               <Link href="/register">
-                <Button variant="gradient" size="sm" className="shadow-sm">
+                <button className="
+                  px-4 py-1.5 text-sm font-bold rounded-lg font-sans
+                  bg-[hsl(var(--accent))] text-[hsl(var(--header-bg))]
+                  hover:bg-[hsl(var(--accent)/0.85)] shadow-gold-sm
+                  transition-all duration-200
+                ">
                   Cadastrar
-                </Button>
+                </button>
               </Link>
             </div>
           )}
         </div>
 
-        {/* Mobile menu toggle */}
-        <div className="flex md:hidden items-center gap-2">
+        {/* ── Mobile: Tema + Hamburger ── */}
+        <div className="flex md:hidden items-center gap-1.5">
+          {/* Botão de tema mobile */}
+          <button
+            onClick={toggleTheme}
+            className="
+              flex items-center justify-center h-9 w-9 rounded-full
+              text-[hsl(var(--header-text)/0.75)] hover:text-[hsl(var(--accent))]
+              hover:bg-[hsl(var(--header-text)/0.08)] transition-all
+            "
+            aria-label="Alternar tema"
+          >
+            {theme === "dark" ? (
+              <Sun className="h-4.5 w-4.5" />
+            ) : (
+              <Moon className="h-4.5 w-4.5" />
+            )}
+          </button>
+
           {session && (
             <Link href="/biblioteca">
-              <Button size="icon" variant="ghost" className="h-9 w-9">
-                <Library className="h-5 w-5 text-purple-500" />
-              </Button>
+              <button className="flex items-center justify-center h-9 w-9 rounded-full text-[hsl(var(--header-text)/0.75)] hover:bg-[hsl(var(--header-text)/0.08)] transition-colors">
+                <Library className="h-5 w-5" />
+              </button>
             </Link>
           )}
-          <Button
-            variant="ghost"
-            size="icon"
+
+          <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="h-9 w-9"
+            className="flex items-center justify-center h-9 w-9 rounded-full text-[hsl(var(--header-text)/0.75)] hover:bg-[hsl(var(--header-text)/0.08)] transition-colors"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </Button>
+          </button>
         </div>
       </div>
 
-      {/* Mobile dropdown menu */}
+      {/* ── Menu Mobile Expandido ── */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-b border-border bg-background px-4 pt-2 pb-6 space-y-4 animate-in slide-in-from-top duration-200">
-          <form onSubmit={handleSearch} className="relative mt-2">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Buscar livros..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-9 pl-9 pr-4 rounded-lg border border-input bg-muted/40 text-sm"
-            />
-          </form>
-
-          <div className="flex flex-col space-y-1">
-            <Link
-              href="/"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-muted font-medium text-sm"
-            >
-              <BookOpen className="h-4 w-4 text-indigo-500" />
-              Catálogo
-            </Link>
-            <Link
-              href="/biblioteca"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-muted font-medium text-sm"
-            >
-              <Library className="h-4 w-4 text-purple-500" />
-              Minha Biblioteca
-            </Link>
-            {isAdmin && (
+        <div className="md:hidden border-t border-[hsl(var(--header-text)/0.12)] bg-[hsl(var(--header-bg))] px-4 pt-3 pb-6 space-y-4 animate-fade-in">
+          {/* Links mobile */}
+          <div className="flex flex-col space-y-0.5">
+            {[
+              { href: "/catalogo", label: "Catálogo", icon: <BookOpen className="h-4 w-4" /> },
+              ...(session ? [{ href: "/biblioteca", label: "Minha Biblioteca", icon: <Library className="h-4 w-4" /> }] : []),
+              ...(isAdmin ? [{ href: "/admin", label: "Painel Admin", icon: <PlusCircle className="h-4 w-4" /> }] : []),
+            ].map((item) => (
               <Link
-                href="/admin"
+                key={item.href}
+                href={item.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-muted font-medium text-sm text-indigo-600 dark:text-indigo-400"
+                className="
+                  flex items-center gap-3 px-3 py-2.5 rounded-lg font-sans font-medium text-sm
+                  text-[hsl(var(--header-text)/0.85)] hover:bg-[hsl(var(--header-text)/0.08)]
+                  hover:text-[hsl(var(--header-text))] transition-colors
+                "
               >
-                <PlusCircle className="h-4 w-4" />
-                Painel Admin
+                <span className="text-[hsl(var(--accent))]">{item.icon}</span>
+                {item.label}
               </Link>
-            )}
+            ))}
           </div>
 
-          <div className="pt-2 border-t border-border">
+          {/* Utilizador mobile */}
+          <div className="pt-2 border-t border-[hsl(var(--header-text)/0.12)]">
             {session ? (
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <Avatar className="h-9 w-9">
-                    <AvatarFallback className="bg-indigo-600 text-white text-xs">
+                    <AvatarFallback className="bg-[hsl(var(--accent))] text-[hsl(var(--header-bg))] font-bold text-xs">
                       {userInitials}
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex flex-col">
-                    <span className="text-sm font-semibold">{user.name}</span>
-                    <span className="text-xs text-muted-foreground">{user.email}</span>
+                    <span className="text-sm font-semibold font-sans text-[hsl(var(--header-text))]">
+                      {user.name}
+                    </span>
+                    <span className="text-xs text-[hsl(var(--header-text)/0.55)]">
+                      {user.email}
+                    </span>
                   </div>
                 </div>
-                <Button
-                  size="sm"
-                  variant="destructive"
+                <button
                   onClick={() => signOut({ callbackUrl: "/" })}
+                  className="
+                    flex items-center justify-center h-9 w-9 rounded-lg
+                    bg-destructive/20 text-destructive hover:bg-destructive/30 transition-colors
+                  "
                 >
                   <LogOut className="h-4 w-4" />
-                </Button>
+                </button>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-2">
                 <Link href="/login" onClick={() => setMobileMenuOpen(false)}>
-                  <Button variant="outline" className="w-full">
+                  <button className="
+                    w-full px-4 py-2 text-sm font-medium rounded-lg font-sans
+                    border border-[hsl(var(--header-text)/0.25)]
+                    text-[hsl(var(--header-text)/0.85)]
+                    hover:bg-[hsl(var(--header-text)/0.08)] transition-colors
+                  ">
                     Entrar
-                  </Button>
+                  </button>
                 </Link>
                 <Link href="/register" onClick={() => setMobileMenuOpen(false)}>
-                  <Button variant="gradient" className="w-full">
+                  <button className="
+                    w-full px-4 py-2 text-sm font-bold rounded-lg font-sans
+                    bg-[hsl(var(--accent))] text-[hsl(var(--header-bg))]
+                    hover:bg-[hsl(var(--accent)/0.85)] transition-colors
+                  ">
                     Cadastrar
-                  </Button>
+                  </button>
                 </Link>
               </div>
             )}

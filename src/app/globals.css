@@ -2,89 +2,249 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ─────────────────────────────────────────────
+   FONTES EDITORIAIS
+   Lora      → Marca / Títulos (display)
+   Inter     → Interface / UI  (body)
+   Literata  → Corpo do Leitor (reader)
+───────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600;700;800&family=Literata:ital,opsz,wght@0,7..72,300;0,7..72,400;0,7..72,500;0,7..72,600;1,7..72,400;1,7..72,500&display=swap');
+
+/* ─────────────────────────────────────────────
+   PALETA IDENTIDADE EDITORIAL
+   "Clássica Editorial" – Azul Petróleo + Dourado
+   (extraída de minha_paleta_de_cores.html)
+
+   MODO CLARO (t-claro):
+     bg #F5F1E8 · surface #FFF · primary #1F4E79
+     text #333333 · text-soft #6b6b62
+     accent #B08D57 · border #e2ddcc
+     header-bg #1F4E79 · header-text #F5F1E8
+
+   MODO ESCURO (t-escuro):
+     bg #1E1C18 · surface #2A2621 · primary #7FA8CC
+     text #EDE7D9 · text-soft #a49b87
+     accent #D8AE72 · border #3c362d
+     header-bg #14212E · header-text #EDE7D9
+───────────────────────────────────────────── */
+
 @layer base {
+  /* ── MODO CLARO ── */
   :root {
-    --background: 0 0% 100%;
-    --foreground: 224 71.4% 4.1%;
-    --card: 0 0% 100%;
-    --card-foreground: 224 71.4% 4.1%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 224 71.4% 4.1%;
-    --primary: 243 75% 59%;
-    --primary-foreground: 210 20% 98%;
-    --secondary: 220 14.3% 95.9%;
-    --secondary-foreground: 220.9 39.3% 11%;
-    --muted: 220 14.3% 95.9%;
-    --muted-foreground: 220 8.9% 46.1%;
-    --accent: 220 14.3% 95.9%;
-    --accent-foreground: 220.9 39.3% 11%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 20% 98%;
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
-    --ring: 243 75% 59%;
-    --radius: 0.75rem;
+    /* Fundos */
+    --background:              40 26% 92%;      /* #F5F1E8 — papel */
+    --surface:                 0  0% 100%;      /* #FFFFFF */
+
+    /* Texto */
+    --foreground:              0  0%  20%;      /* #333333 */
+    --muted-foreground:        54  7%  40%;     /* #6b6b62 */
+
+    /* Primário — Azul Petróleo */
+    --primary:                 210 59%  30%;   /* #1F4E79 */
+    --primary-foreground:      40  40%  93%;   /* #F5F1E8 */
+
+    /* Acento — Dourado */
+    --accent:                  37  33%  52%;   /* #B08D57 */
+    --accent-foreground:       0   0%  100%;
+
+    /* Cartões / Popovers */
+    --card:                    0   0%  100%;
+    --card-foreground:         0   0%   20%;
+    --popover:                 0   0%  100%;
+    --popover-foreground:      0   0%   20%;
+
+    /* Secundário / Muted */
+    --secondary:               40  20%  94%;   /* tom papel suave */
+    --secondary-foreground:    0   0%   20%;
+    --muted:                   40  20%  94%;
+
+    /* Borda / Input */
+    --border:                  44  23%  83%;   /* #e2ddcc */
+    --input:                   44  23%  83%;
+    --ring:                    210 59%  30%;   /* igual ao primário */
+
+    /* Cabeçalho editorial */
+    --header-bg:               210 59%  30%;   /* #1F4E79 */
+    --header-text:             40  40%  93%;   /* #F5F1E8 */
+
+    /* Destrutivo */
+    --destructive:             0   72%  51%;
+    --destructive-foreground:  0   0%   98%;
+
+    /* Raio base */
+    --radius:                  0.625rem;
+
+    /* Tipografia */
+    --font-display:  'Lora', Georgia, serif;
+    --font-body:     'Inter', system-ui, sans-serif;
+    --font-reader:   'Literata', Georgia, serif;
   }
 
+  /* ── MODO ESCURO ── */
   .dark {
-    --background: 224 71.4% 4.1%;
-    --foreground: 210 20% 98%;
-    --card: 224 71.4% 6%;
-    --card-foreground: 210 20% 98%;
-    --popover: 224 71.4% 6%;
-    --popover-foreground: 210 20% 98%;
-    --primary: 243 75% 65%;
-    --primary-foreground: 210 20% 98%;
-    --secondary: 215 27.9% 16.9%;
-    --secondary-foreground: 210 20% 98%;
-    --muted: 215 27.9% 16.9%;
-    --muted-foreground: 217.9 10.6% 64.9%;
-    --accent: 215 27.9% 16.9%;
-    --accent-foreground: 210 20% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 20% 98%;
-    --border: 215 27.9% 16.9%;
-    --input: 215 27.9% 16.9%;
-    --ring: 243 75% 65%;
+    /* Fundos */
+    --background:              38  8%  11%;    /* #1E1C18 */
+    --surface:                 35  9%  15%;    /* #2A2621 */
+
+    /* Texto */
+    --foreground:              36  31%  91%;   /* #EDE7D9 */
+    --muted-foreground:        36  14%  58%;   /* #a49b87 */
+
+    /* Primário — Azul Petróleo Claro */
+    --primary:                 210 43%  65%;   /* #7FA8CC */
+    --primary-foreground:      0   0%   10%;
+
+    /* Acento — Dourado Claro */
+    --accent:                  38  56%  64%;   /* #D8AE72 */
+    --accent-foreground:       0   0%   10%;
+
+    /* Cartões / Popovers */
+    --card:                    35  9%   15%;   /* #2A2621 */
+    --card-foreground:         36  31%  91%;
+    --popover:                 35  9%   15%;
+    --popover-foreground:      36  31%  91%;
+
+    /* Secundário / Muted */
+    --secondary:               35  10%  19%;
+    --secondary-foreground:    36  31%  91%;
+    --muted:                   35  10%  19%;
+
+    /* Borda / Input */
+    --border:                  30  13%  21%;   /* #3c362d */
+    --input:                   30  13%  21%;
+    --ring:                    210 43%  65%;
+
+    /* Cabeçalho */
+    --header-bg:               213 37%  13%;   /* #14212E */
+    --header-text:             36  31%  91%;   /* #EDE7D9 */
+
+    /* Destrutivo */
+    --destructive:             0   55%  42%;
+    --destructive-foreground:  0   0%   95%;
   }
 }
 
+/* ─────────────────────────────────────────────
+   ESTILOS BASE GLOBAIS
+───────────────────────────────────────────── */
 @layer base {
   * {
     @apply border-border;
+    box-sizing: border-box;
   }
+
+  html {
+    font-size: 16px;
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
-    @apply bg-background text-foreground antialiased selection:bg-indigo-500/20 selection:text-indigo-600 min-h-screen flex flex-col;
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: var(--font-body);
+    @apply antialiased min-h-screen flex flex-col;
+  }
+
+  ::selection {
+    background-color: hsl(var(--accent) / 0.25);
+    color: hsl(var(--foreground));
+  }
+
+  /* Títulos usam Lora */
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  h4, h5, h6 {
+    font-family: var(--font-body);
+    font-weight: 600;
   }
 }
 
-/* Custom scrollbars */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(150, 150, 150, 0.3);
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(150, 150, 150, 0.5);
-}
+/* ─────────────────────────────────────────────
+   SCROLLBAR CUSTOMIZADA
+───────────────────────────────────────────── */
+::-webkit-scrollbar        { width: 7px; height: 7px; }
+::-webkit-scrollbar-track  { background: transparent; }
+::-webkit-scrollbar-thumb  { background: hsl(var(--border)); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: hsl(var(--accent) / 0.55); }
 
-/* Glassmorphism helpers */
+/* ─────────────────────────────────────────────
+   GLASSMORPHISM
+───────────────────────────────────────────── */
 .glass-panel {
-  background: rgba(255, 255, 255, 0.75);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: hsl(var(--surface) / 0.80);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid hsl(var(--border) / 0.60);
+}
+.dark .glass-panel {
+  background: hsl(var(--surface) / 0.70);
+  border: 1px solid hsl(var(--border) / 0.50);
 }
 
-.dark .glass-panel {
-  background: rgba(15, 23, 42, 0.75);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+/* ─────────────────────────────────────────────
+   CAPAS DE LIVRO — COR SÓLIDA (SEM GRADIENTE)
+   Cores da identidade: azul petróleo + dourado
+───────────────────────────────────────────── */
+.book-cover-0 { background-color: #1F4E79; color: #F5F1E8; } /* azul petróleo */
+.book-cover-1 { background-color: #B08D57; color: #1E1C18; } /* dourado */
+.book-cover-2 { background-color: #4a6c8a; color: #F5F1E8; } /* azul médio */
+.book-cover-3 { background-color: #8a6f43; color: #F5F1E8; } /* âmbar */
+.book-cover-4 { background-color: #2d5f8a; color: #F5F1E8; } /* azul claro */
+
+.dark .book-cover-0 { background-color: #2a6095; color: #EDE7D9; }
+.dark .book-cover-1 { background-color: #D8AE72; color: #14212E; }
+.dark .book-cover-2 { background-color: #3d5f7d; color: #EDE7D9; }
+.dark .book-cover-3 { background-color: #a5854f; color: #EDE7D9; }
+.dark .book-cover-4 { background-color: #1a4a6b; color: #EDE7D9; }
+
+/* ─────────────────────────────────────────────
+   ANIMAÇÕES MICRO
+───────────────────────────────────────────── */
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes slide-in-left {
+  from { opacity: 0; transform: translateX(-12px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.55; }
+}
+@keyframes carousel-slide {
+  0%    { transform: translateX(0%); }
+  33%   { transform: translateX(-33.33%); }
+  66%   { transform: translateX(-66.66%); }
+  100%  { transform: translateX(0%); }
+}
+
+@keyframes float-smooth {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+.animate-fade-in     { animation: fade-in 0.35s ease forwards; }
+.animate-slide-in    { animation: slide-in-left 0.3s ease forwards; }
+.animate-pulse-soft  { animation: pulse-soft 2s ease infinite; }
+.animate-float       { animation: float-smooth 2.4s ease-in-out infinite; }
+
+/* ─────────────────────────────────────────────
+   TIPOGRAFIA DO LEITOR
+───────────────────────────────────────────── */
+.reader-body {
+  font-family: var(--font-reader);
+  font-size: 1.0625rem;
+  line-height: 1.85;
+  color: hsl(var(--foreground));
 }

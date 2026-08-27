@@ -11,18 +11,16 @@ import {
   CreditCard,
   CheckCircle2,
   Share2,
-  ArrowLeft,
   FileText,
   Clock,
   ShieldCheck,
-  Sparkles,
   ChevronRight,
-  Layers,
   ShoppingBag,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Dialog,
   DialogContent,
@@ -56,6 +54,12 @@ interface BookDetailViewProps {
   relatedBooks: any[];
 }
 
+function getCoverClass(title: string): string {
+  const idx =
+    Math.abs(title.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0)) % 5;
+  return `book-cover-${idx}`;
+}
+
 export function BookDetailView({
   book,
   isSavedInitial,
@@ -73,6 +77,8 @@ export function BookDetailView({
   // Modal de Compra Simulado
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
   const [buying, setBuying] = useState(false);
+  const [purchaseStatus, setPurchaseStatus] = useState<"idle" | "success" | "error">("idle");
+  const [errorMessage, setErrorMessage] = useState("");
 
   const user = session?.user as any;
   const isAdmin = user?.role === "ADMIN";
@@ -127,6 +133,7 @@ export function BookDetailView({
     }
 
     setBuying(true);
+    setPurchaseStatus("idle");
     try {
       const res = await fetch("/api/comprar", {
         method: "POST",
@@ -138,47 +145,42 @@ export function BookDetailView({
       if (res.ok) {
         setPurchased(true);
         setSaved(true);
-        setCheckoutModalOpen(false);
-        toast.success("Compra confirmada com sucesso!", {
-          description: "O livro foi liberado para leitura e download.",
-        });
+        setPurchaseStatus("success");
+        setTimeout(() => {
+          setCheckoutModalOpen(false);
+        }, 1200);
+        toast.success("Compra confirmada com sucesso!");
       } else {
-        toast.error(data.erro || "Falha ao processar compra.");
+        setPurchaseStatus("error");
+        setErrorMessage(data.erro || "Falha ao processar compra.");
       }
     } catch {
-      toast.error("Erro ao conectar com o servidor.");
+      setPurchaseStatus("error");
+      setErrorMessage("Erro ao conectar com o servidor.");
     } finally {
       setBuying(false);
     }
   };
 
   const handleShare = () => {
-    if (navigator.share) {
+    if (typeof window !== "undefined" && navigator.share) {
       navigator.share({
         title: book.title,
         text: `Confira o livro "${book.title}" por ${book.author} na Livraria Online!`,
         url: window.location.href,
       });
-    } else {
+    } else if (typeof window !== "undefined") {
       navigator.clipboard.writeText(window.location.href);
       toast.success("Link copiado para a área de transferência!");
     }
   };
 
-  // Cores de capa de fallback sofisticadas
-  const bgGradients = [
-    "from-blue-600 via-indigo-700 to-slate-900",
-    "from-purple-600 via-fuchsia-700 to-indigo-900",
-    "from-emerald-600 via-teal-700 to-cyan-900",
-    "from-amber-600 via-orange-700 to-red-900",
-  ];
-  const gradientIndex = Math.abs(book.title.length) % bgGradients.length;
-  const gradientClass = bgGradients[gradientIndex];
+  const coverClass = getCoverClass(book.title);
 
   return (
     <div className="space-y-12">
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-xs text-muted-foreground">
+      <nav className="flex items-center gap-2 text-xs text-muted-foreground font-sans">
         <Link href="/" className="hover:text-foreground transition-colors">
           Catálogo
         </Link>
@@ -201,7 +203,7 @@ export function BookDetailView({
         {/* Left Column: Book Cover Presentation */}
         <div className="lg:col-span-5 flex flex-col items-center">
           <div className="w-full max-w-sm sticky top-24 space-y-4">
-            <div className="relative aspect-[3/4] w-full rounded-2xl overflow-hidden shadow-2xl shadow-indigo-500/10 border border-border group bg-muted">
+            <div className="relative aspect-[3/4] w-full rounded-2xl overflow-hidden shadow-md border border-border group bg-card">
               {book.coverUrl ? (
                 <img
                   src={book.coverUrl}
@@ -210,22 +212,22 @@ export function BookDetailView({
                 />
               ) : (
                 <div
-                  className={`w-full h-full bg-gradient-to-br ${gradientClass} flex flex-col justify-between p-8 text-white`}
+                  className={`w-full h-full ${coverClass} flex flex-col justify-between p-8`}
                 >
                   <div className="flex justify-between items-start">
-                    <Badge variant="secondary" className="backdrop-blur-md bg-white/20 text-white border-0 text-xs uppercase font-mono">
+                    <Badge variant="secondary" className="bg-background/80 text-foreground border-0 text-xs uppercase font-sans">
                       {book.format}
                     </Badge>
                     <BookOpen className="h-6 w-6 opacity-80" />
                   </div>
                   <div>
-                    <span className="text-xs uppercase tracking-widest text-white/70 font-mono">
+                    <span className="text-xs uppercase tracking-widest opacity-75 font-sans">
                       {book.category || "E-BOOK"}
                     </span>
-                    <h2 className="text-2xl font-bold mt-1 leading-tight drop-shadow-md">
+                    <h2 className="font-display text-2xl font-bold mt-1 leading-tight">
                       {book.title}
                     </h2>
-                    <p className="text-sm text-white/80 mt-1">{book.author}</p>
+                    <p className="text-sm opacity-80 mt-1 font-sans">{book.author}</p>
                   </div>
                 </div>
               )}
@@ -233,12 +235,12 @@ export function BookDetailView({
               {/* Status Badges Overlay */}
               <div className="absolute top-4 left-4 flex flex-col gap-2 pointer-events-none">
                 {purchased && (
-                  <Badge variant="success" className="bg-emerald-500 text-white text-xs px-2.5 py-1 shadow-md">
+                  <Badge className="bg-accent text-accent-foreground text-xs px-2.5 py-1 shadow-md font-sans">
                     <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Livro Adquirido
                   </Badge>
                 )}
                 {isAdmin && (
-                  <Badge variant="accent" className="bg-indigo-600 text-white text-xs px-2.5 py-1 shadow-md">
+                  <Badge className="bg-primary text-primary-foreground text-xs px-2.5 py-1 shadow-md font-sans">
                     <ShieldCheck className="h-3.5 w-3.5 mr-1" /> Acesso Admin
                   </Badge>
                 )}
@@ -246,14 +248,14 @@ export function BookDetailView({
             </div>
 
             {/* Quick Share / Info Strip */}
-            <div className="flex items-center justify-between px-2 pt-1 text-xs text-muted-foreground">
+            <div className="flex items-center justify-between px-2 pt-1 text-xs text-muted-foreground font-sans">
               <span className="flex items-center gap-1">
-                <FileText className="h-3.5 w-3.5 text-indigo-500" />
+                <FileText className="h-3.5 w-3.5 text-primary" />
                 Formato {book.format}
               </span>
               {book.pages && (
                 <span className="flex items-center gap-1">
-                  <Clock className="h-3.5 w-3.5 text-purple-500" />
+                  <Clock className="h-3.5 w-3.5 text-accent" />
                   {book.pages} páginas
                 </span>
               )}
@@ -272,7 +274,7 @@ export function BookDetailView({
         <div className="lg:col-span-7 space-y-8">
           {/* Header Info */}
           <div className="space-y-3">
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap font-sans">
               {book.category && (
                 <Badge variant="secondary" className="px-3 py-1 text-xs font-medium">
                   {book.category}
@@ -282,35 +284,35 @@ export function BookDetailView({
                 {book.format}
               </Badge>
               {isFree ? (
-                <Badge variant="success" className="px-3 py-1 text-xs font-semibold">
+                <Badge variant="secondary" className="px-3 py-1 text-xs font-semibold text-accent">
                   Gratuito
                 </Badge>
               ) : (
-                <Badge variant="default" className="px-3 py-1 text-xs font-semibold bg-indigo-600 text-white">
+                <Badge className="px-3 py-1 text-xs font-semibold bg-primary text-primary-foreground">
                   Premium
                 </Badge>
               )}
             </div>
 
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground leading-tight">
+            <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-foreground leading-tight">
               {book.title}
             </h1>
 
-            <p className="text-base text-muted-foreground font-medium">
+            <p className="text-base text-muted-foreground font-sans">
               Por <span className="text-foreground font-semibold">{book.author}</span>
             </p>
           </div>
 
           {/* Action Box Card */}
-          <Card className="p-6 rounded-2xl border-border/80 shadow-lg bg-card/80 backdrop-blur-sm space-y-6">
+          <Card className="p-6 rounded-2xl border-border shadow-md bg-card space-y-6">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-xs text-muted-foreground block">
+                <span className="text-xs text-muted-foreground block font-sans">
                   Valor do Acesso
                 </span>
-                <span className="text-3xl font-extrabold text-foreground tracking-tight">
+                <span className="font-display text-3xl font-bold text-foreground tracking-tight">
                   {isFree ? (
-                    <span className="text-emerald-600 dark:text-emerald-400">
+                    <span className="text-accent">
                       Grátis
                     </span>
                   ) : (
@@ -321,10 +323,10 @@ export function BookDetailView({
 
               {lastPageRead > 0 && (
                 <div className="text-right">
-                  <span className="text-xs text-muted-foreground block">
+                  <span className="text-xs text-muted-foreground block font-sans">
                     Último progresso
                   </span>
-                  <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                  <span className="text-xs font-semibold text-primary font-sans">
                     Página {lastPageRead} {book.pages ? `de ${book.pages}` : ""}
                   </span>
                 </div>
@@ -334,12 +336,11 @@ export function BookDetailView({
             {/* Action Buttons based on status */}
             <div className="space-y-3">
               {hasAccess ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-sans">
                   <Link href={`/ler/${book.id}`} className="w-full">
                     <Button
                       size="lg"
-                      variant="gradient"
-                      className="w-full text-sm font-semibold shadow-md gap-2"
+                      className="w-full text-sm font-semibold shadow-sm gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                       <BookOpen className="h-4 w-4" />
                       {lastPageRead > 1 ? `Continuar Leitura (Pág. ${lastPageRead})` : "Ler Online Agora"}
@@ -350,20 +351,19 @@ export function BookDetailView({
                     <Button
                       size="lg"
                       variant="outline"
-                      className="w-full text-sm font-semibold gap-2 border-indigo-500/30 hover:bg-indigo-50 dark:hover:bg-indigo-950/30"
+                      className="w-full text-sm font-semibold gap-2 border-border hover:bg-secondary"
                     >
-                      <Download className="h-4 w-4 text-indigo-600" />
+                      <Download className="h-4 w-4 text-primary" />
                       Baixar Arquivo ({book.format})
                     </Button>
                   </a>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-sans">
                   <Button
                     size="lg"
-                    variant="gradient"
                     onClick={() => setCheckoutModalOpen(true)}
-                    className="w-full text-sm font-semibold shadow-md gap-2"
+                    className="w-full text-sm font-semibold shadow-sm gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
                   >
                     <ShoppingBag className="h-4 w-4" />
                     Comprar Livro ({formatCurrency(book.price)})
@@ -383,7 +383,7 @@ export function BookDetailView({
               )}
 
               {/* Botão Secundário de Salvar na Biblioteca */}
-              <div className="pt-2 flex items-center justify-between gap-4">
+              <div className="pt-2 flex items-center justify-between gap-4 font-sans">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -392,13 +392,13 @@ export function BookDetailView({
                   className="text-xs text-muted-foreground hover:text-foreground gap-1.5"
                 >
                   <Bookmark
-                    className={`h-4 w-4 ${saved ? "text-indigo-600 fill-indigo-600" : ""}`}
+                    className={`h-4 w-4 ${saved ? "text-accent fill-accent" : ""}`}
                   />
                   {saved ? "Salvo na sua Biblioteca" : "Salvar na Biblioteca para depois"}
                 </Button>
 
                 <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+                  <ShieldCheck className="h-3.5 w-3.5 text-accent" />
                   Acesso vitalício garantido
                 </span>
               </div>
@@ -407,16 +407,16 @@ export function BookDetailView({
 
           {/* Book Synopsis / Description */}
           <div className="space-y-3">
-            <h3 className="text-lg font-bold text-foreground">Sinopse da Obra</h3>
-            <div className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line bg-muted/30 p-5 rounded-2xl border border-border/50">
+            <h3 className="font-display text-lg font-bold text-foreground">Sinopse da Obra</h3>
+            <div className="text-sm font-sans text-muted-foreground leading-relaxed whitespace-pre-line bg-secondary/50 p-5 rounded-2xl border border-border">
               {book.description || "Nenhuma sinopse disponível para este livro."}
             </div>
           </div>
 
           {/* Book Technical Details Table */}
           <div className="space-y-3">
-            <h3 className="text-lg font-bold text-foreground">Detalhes do Livro</h3>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-2xl bg-card border border-border text-xs">
+            <h3 className="font-display text-lg font-bold text-foreground">Detalhes do Livro</h3>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-2xl bg-card border border-border text-xs font-sans">
               <div>
                 <span className="text-muted-foreground block">Formato</span>
                 <span className="font-semibold text-foreground">{book.format}</span>
@@ -442,47 +442,66 @@ export function BookDetailView({
         </div>
       </div>
 
-      {/* Simulated Checkout Modal */}
+      {/* Checkout Modal */}
       <Dialog open={checkoutModalOpen} onOpenChange={setCheckoutModalOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <ShoppingBag className="h-5 w-5 text-indigo-600" />
+            <DialogTitle className="flex items-center gap-2 font-display">
+              <ShoppingBag className="h-5 w-5 text-primary" />
               Finalizar Aquisição
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="font-sans">
               Confirme a compra para liberar a leitura completa e download instantâneo.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-3">
-            <div className="p-4 rounded-xl bg-muted flex items-center justify-between">
+          {purchaseStatus === "success" && (
+            <Alert className="border-accent/40 bg-accent/10">
+              <CheckCircle2 className="h-4 w-4 text-accent" />
+              <AlertTitle className="font-sans font-semibold">Compra concluída com sucesso!</AlertTitle>
+              <AlertDescription className="font-sans text-xs">
+                O seu livro já está disponível para leitura e download.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {purchaseStatus === "error" && (
+            <Alert variant="destructive">
+              <AlertTitle className="font-sans font-semibold">Erro no processamento</AlertTitle>
+              <AlertDescription className="font-sans text-xs">
+                {errorMessage || "Não foi possível concluir a compra."}
+              </AlertDescription>
+            </Alert>
+          )}
+
+          <div className="space-y-4 py-2 font-sans">
+            <div className="p-4 rounded-xl bg-secondary flex items-center justify-between border border-border">
               <div className="space-y-0.5">
                 <p className="text-sm font-semibold text-foreground">{book.title}</p>
                 <p className="text-xs text-muted-foreground">{book.author}</p>
               </div>
-              <span className="text-base font-bold text-indigo-600">
+              <span className="text-base font-bold text-accent">
                 {formatCurrency(book.price)}
               </span>
             </div>
 
             <div className="space-y-2 text-xs text-muted-foreground">
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
-                <span>Acesso ilimitado ao leitor web sem anúncios</span>
+                <CheckCircle2 className="h-4 w-4 text-accent shrink-0" />
+                <span>Acesso ilimitado ao leitor web</span>
               </div>
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
-                <span>Download do arquivo em formato original ({book.format})</span>
+                <CheckCircle2 className="h-4 w-4 text-accent shrink-0" />
+                <span>Download do arquivo original ({book.format})</span>
               </div>
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
-                <span>Sincronização de páginas lidas em todos os dispositivos</span>
+                <CheckCircle2 className="h-4 w-4 text-accent shrink-0" />
+                <span>Sincronização de páginas lidas na biblioteca</span>
               </div>
             </div>
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2 sm:gap-0 font-sans">
             <Button
               variant="outline"
               onClick={() => setCheckoutModalOpen(false)}
@@ -491,10 +510,9 @@ export function BookDetailView({
               Cancelar
             </Button>
             <Button
-              variant="gradient"
               onClick={handleConfirmPurchase}
-              disabled={buying}
-              className="gap-2"
+              disabled={buying || purchaseStatus === "success"}
+              className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
             >
               <CreditCard className="h-4 w-4" />
               {buying ? "Processando..." : `Confirmar Pagamento (${formatCurrency(book.price)})`}
@@ -506,7 +524,7 @@ export function BookDetailView({
       {/* Related Books Section */}
       {relatedBooks.length > 0 && (
         <section className="space-y-6 pt-8 border-t border-border">
-          <h2 className="text-xl font-bold tracking-tight text-foreground">
+          <h2 className="font-display text-xl font-bold tracking-tight text-foreground">
             Você Também Pode Gostar
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
