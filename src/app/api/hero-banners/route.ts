@@ -5,6 +5,8 @@ import { getStoredBanners, saveStoredBanners } from "@/lib/banners";
 import { validateOrigin, getSafeErrorMessage } from "@/lib/security";
 import { logAudit, extractClientInfo } from "@/lib/audit-log";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   const slides = getStoredBanners();
   return NextResponse.json(slides);

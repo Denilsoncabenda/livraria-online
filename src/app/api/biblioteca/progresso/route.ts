@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { validateOrigin, getSafeErrorMessage } from "@/lib/security";
 
+export const dynamic = "force-dynamic";
+
 const progressoSchema = z.object({
   bookId: z.string().cuid("ID do livro inválido"),
   page: z.number().int("Número de página deve ser inteiro").min(1, "Página mínima é 1").max(50000, "Número de página inválido"),

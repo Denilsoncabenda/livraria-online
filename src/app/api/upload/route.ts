@@ -5,6 +5,8 @@ import { validateOrigin, getSafeErrorMessage } from "@/lib/security";
 import fs from "fs";
 import path from "path";
 
+export const dynamic = "force-dynamic";
+
 const BOOKS_STORAGE_PATH = process.env.BOOKS_STORAGE_PATH || "./storage/books";
 
 // Tipos de ficheiro permitidos (verificação real de MIME type, não só extensão)

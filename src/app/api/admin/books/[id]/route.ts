@@ -7,6 +7,9 @@ import { logAudit, extractClientInfo } from "@/lib/audit-log";
 import fs from "fs";
 import path from "path";
 
+// Força execução dinâmica em runtime — nunca pré-renderiza durante o build
+export const dynamic = "force-dynamic";
+
 const BOOKS_STORAGE_PATH = process.env.BOOKS_STORAGE_PATH || "./storage/books";
 const ALLOWED_BOOK_MIME_TYPES = ["application/pdf", "application/epub+zip"];
 const ALLOWED_COVER_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];

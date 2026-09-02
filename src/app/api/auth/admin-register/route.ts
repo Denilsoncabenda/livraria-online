@@ -8,6 +8,8 @@ import { rateLimit } from "@/lib/rate-limit";
 import { validateOrigin, validatePasswordPolicy, getSafeErrorMessage } from "@/lib/security";
 import { logAudit, extractClientInfo } from "@/lib/audit-log";
 
+export const dynamic = "force-dynamic";
+
 const adminRegisterSchema = z.object({
   name: z.string().min(2, "O nome deve ter pelo menos 2 caracteres").max(100),
   email: z.string().email("Email inválido").max(255),

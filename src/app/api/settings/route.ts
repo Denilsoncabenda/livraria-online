@@ -6,6 +6,8 @@ import { z } from "zod";
 import { validateOrigin, getSafeErrorMessage } from "@/lib/security";
 import { logAudit, extractClientInfo } from "@/lib/audit-log";
 
+export const dynamic = "force-dynamic";
+
 const settingsSchema = z.object({
   storeName: z.string().min(1).max(80).optional(),
   currencySymbol: z.string().min(1).max(5).optional(),

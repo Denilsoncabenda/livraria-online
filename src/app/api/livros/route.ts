@@ -3,6 +3,9 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+// Força execução dinâmica em runtime — nunca pré-renderiza durante o build
+export const dynamic = "force-dynamic";
+
 // GET /api/livros -> lista livros do catálogo (com busca opcional ?q= e filtro ?category=)
 export async function GET(req: NextRequest) {
   try {

@@ -8,6 +8,8 @@ import { isAllowedReferer, getSafeErrorMessage } from "@/lib/security";
 import { logAudit, extractClientInfo } from "@/lib/audit-log";
 import fs from "fs";
 
+export const dynamic = "force-dynamic";
+
 // GET /api/livros/[id]/stream -> envia stream inline do PDF para o leitor online
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   try {

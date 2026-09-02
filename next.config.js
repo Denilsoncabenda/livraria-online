@@ -36,6 +36,25 @@ const nextConfig = {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=(), browsing-topics=()",
           },
+          {
+            key: "Content-Security-Policy",
+            value: [
+              "default-src 'self'",
+              // Next.js requer unsafe-eval e unsafe-inline para HMR em dev e hydration em prod
+              "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://accounts.google.com",
+              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+              // Permite imagens do próprio domínio, blobs (leitor de PDF), data URIs e avatares do Google
+              "img-src 'self' data: blob: https://lh3.googleusercontent.com https://lh4.googleusercontent.com",
+              "font-src 'self' https://fonts.gstatic.com",
+              // Permite chamadas à própria API e ao Google OAuth
+              "connect-src 'self' https://accounts.google.com https://oauth2.googleapis.com",
+              "frame-src https://accounts.google.com",
+              // Bloqueia que esta página seja embebida noutros sites (anti-clickjacking)
+              "frame-ancestors 'none'",
+              "base-uri 'self'",
+              "form-action 'self' https://accounts.google.com",
+            ].join("; "),
+          },
         ],
       },
     ];

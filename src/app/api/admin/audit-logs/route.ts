@@ -4,6 +4,9 @@ import { authOptions } from "@/lib/auth";
 import { getAuditLogs, clearAuditLogs, logAdminAction, createAuditEntry } from "@/lib/audit-log";
 import { validateOrigin, getSafeErrorMessage } from "@/lib/security";
 
+// Força execução dinâmica em runtime — nunca pré-renderiza durante o build
+export const dynamic = "force-dynamic";
+
 // GET /api/admin/audit-logs -> Retorna os logs de auditoria para o painel admin
 export async function GET() {
   try {

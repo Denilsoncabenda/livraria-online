@@ -6,6 +6,8 @@ import { generateBookAccessToken } from "@/lib/signed-url";
 import { validateOrigin } from "@/lib/security";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
 
+export const dynamic = "force-dynamic";
+
 // POST /api/livros/[id]/token -> Gera uma URL assinada com expiração de 1 hora para visualização do livro
 export async function POST(
   req: NextRequest,

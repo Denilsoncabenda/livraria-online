@@ -8,6 +8,8 @@ import { isAllowedReferer, getSafeErrorMessage } from "@/lib/security";
 import { logAudit, extractClientInfo } from "@/lib/audit-log";
 import fs from "fs";
 
+export const dynamic = "force-dynamic";
+
 // GET /api/download/[id] -> baixa o arquivo do livro, se o usuário tiver acesso
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   try {

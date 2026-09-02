@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { validateOrigin, getSafeErrorMessage } from "@/lib/security";
 
+export const dynamic = "force-dynamic";
+
 const bibliotecaActionSchema = z.object({
   bookId: z.string().cuid("ID do livro inválido"),
   action: z.enum(["save", "remove"]).optional(),
