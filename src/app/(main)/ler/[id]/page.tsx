@@ -29,6 +29,10 @@ export default async function LerLivroPage({
   params: { id: string };
 }) {
   const session = await getServerSession(authOptions);
+  const userRole = (session?.user as any)?.role;
+  if (userRole === "ADMIN") {
+    redirect(`/admin/ler/${params.id}`);
+  }
 
   const livro = await prisma.book.findUnique({
     where: { id: params.id },

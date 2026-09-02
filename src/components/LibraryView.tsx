@@ -301,7 +301,7 @@ export function LibraryView({ initialItems, userName }: LibraryViewProps) {
                         variant="ghost"
                         onClick={() => handleRemove(book.id)}
                         disabled={removingId === book.id}
-                        className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                        className="h-8 w-8 text-muted-foreground hover:text-destructive-foreground hover:bg-destructive"
                         title="Remover da biblioteca"
                       >
                         <Trash2 className="h-3.5 w-3.5" />

@@ -3,14 +3,29 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { bookFileExists, getBookFilePath } from "@/lib/storage";
+import { verifyBookAccessToken } from "@/lib/signed-url";
+import { isAllowedReferer, getSafeErrorMessage } from "@/lib/security";
+import { logAudit, extractClientInfo } from "@/lib/audit-log";
 import fs from "fs";
 
 // GET /api/livros/[id]/stream -> envia stream inline do PDF para o leitor online
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   try {
-    const session = await getServerSession(authOptions);
+    const clientInfo = extractClientInfo(req);
+    const bookId = params.id;
+    const url = new URL(req.url);
+    const signedToken = url.searchParams.get("token");
+
+    // 1. Verificação Anti-Hotlinking (permite requisições legítimas do leitor/browser)
+    if (!isAllowedReferer(req)) {
+      return NextResponse.json(
+        { erro: "Acesso externo não autorizado (Hotlinking proibido)" },
+        { status: 403 }
+      );
+    }
+
     const livro = await prisma.book.findUnique({
-      where: { id: params.id },
+      where: { id: bookId },
     });
 
     if (!livro) {
@@ -18,38 +33,99 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     }
 
     const isFree = Number(livro.price) === 0;
+    let isAuthorized = false;
+    let authUser: { id?: string; email?: string; name?: string; role?: string } = {};
 
-    // Se o livro for pago, verifica se o usuário logado tem permissão
-    if (!isFree) {
-      if (!session?.user) {
-        return NextResponse.json({ erro: "Autenticação necessária para ler este livro" }, { status: 401 });
+    // 2. Validação por Token Assinado Temporário
+    if (signedToken) {
+      try {
+        const payload = await verifyBookAccessToken(signedToken);
+        if (payload.bookId === bookId) {
+          isAuthorized = true;
+          authUser.id = payload.userId;
+        }
+      } catch {
+        // Se o token falhar, continua para tentar validação por sessão
       }
+    }
 
-      const userId = (session.user as any).id;
-      const userRole = (session.user as any).role;
+    // 3. Validação por Sessão Autenticada (Garante acesso ao comprador mesmo sem token)
+    if (!isAuthorized) {
+      const session = await getServerSession(authOptions);
 
-      if (userRole !== "ADMIN") {
-        const userBook = await prisma.userBook.findUnique({
-          where: {
-            userId_bookId: { userId, bookId: livro.id },
-          },
-        });
+      if (isFree) {
+        isAuthorized = true;
+        if (session?.user) {
+          authUser = {
+            id: (session.user as any).id,
+            email: (session.user as any).email,
+            name: (session.user as any).name,
+            role: (session.user as any).role,
+          };
+        }
+      } else if (session?.user) {
+        const userId = (session.user as any).id;
+        const userRole = (session.user as any).role;
+        authUser = {
+          id: userId,
+          email: (session.user as any).email,
+          name: (session.user as any).name,
+          role: userRole,
+        };
 
-        if (!userBook?.purchased) {
-          return NextResponse.json({ erro: "Você precisa adquirir este livro para lê-lo na íntegra" }, { status: 403 });
+        if (userRole === "ADMIN") {
+          isAuthorized = true;
+        } else {
+          const userBook = await prisma.userBook.findUnique({
+            where: {
+              userId_bookId: { userId, bookId: livro.id },
+            },
+          });
+
+          if (userBook?.purchased) {
+            isAuthorized = true;
+          }
         }
       }
+    }
+
+    if (!isAuthorized) {
+      return NextResponse.json(
+        { erro: "Você precisa adquirir este livro para lê-lo na íntegra" },
+        { status: 403 }
+      );
     }
 
     if (!bookFileExists(livro.fileUrl)) {
       return NextResponse.json({ erro: "Arquivo do livro não encontrado no servidor" }, { status: 404 });
     }
 
+    // Grava log de início de leitura online (apenas se for requisição inicial)
+    const rangeHeader = req.headers.get("range");
+    if (!rangeHeader || rangeHeader.startsWith("bytes=0-")) {
+      logAudit({
+        timestamp: new Date().toISOString(),
+        action: "BOOK_READ_START",
+        userId: authUser.id,
+        userEmail: authUser.email,
+        userName: authUser.name,
+        role: (authUser.role as any) || (isFree ? "VISITANTE" : "USER"),
+        targetId: livro.id,
+        ip: clientInfo.ip,
+        device: clientInfo.device,
+        location: clientInfo.location,
+        userAgent: clientInfo.userAgent,
+        details: {
+          bookTitle: livro.title,
+          format: livro.format,
+        },
+      });
+    }
+
     const filePath = getBookFilePath(livro.fileUrl);
     const fileBuffer = fs.readFileSync(filePath);
     const fileStat = fs.statSync(filePath);
 
-    // Retorna a resposta binária direta como Uint8Array para compatibilidade universal
     return new Response(new Uint8Array(fileBuffer), {
       status: 200,
       headers: {
@@ -58,10 +134,14 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
         "Accept-Ranges": "bytes",
         "Content-Disposition": `inline; filename="${encodeURIComponent(livro.title)}.${livro.format.toLowerCase()}"`,
         "Cache-Control": "private, no-cache, no-store, must-revalidate",
+        "X-Content-Type-Options": "nosniff",
       },
     });
   } catch (error: any) {
     console.error("Erro ao servir stream do livro:", error);
-    return NextResponse.json({ erro: "Erro ao carregar o livro" }, { status: 500 });
+    return NextResponse.json(
+      { erro: getSafeErrorMessage(error, "Erro ao carregar o arquivo do livro") },
+      { status: 500 }
+    );
   }
 }

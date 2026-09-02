@@ -1,40 +1,228 @@
 import CredentialsProvider from "next-auth/providers/credentials";
+import GoogleProvider from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
 import { prisma } from "./prisma";
 import type { NextAuthOptions } from "next-auth";
+import { rateLimit } from "./rate-limit";
+import { logAudit, extractClientInfo } from "./audit-log";
 
 export const authOptions: NextAuthOptions = {
-  session: { strategy: "jwt" },
+  session: {
+    strategy: "jwt",
+    maxAge: 2 * 60 * 60, // 2 horas de sessão
+    updateAge: 30 * 60, // atualiza a sessão a cada 30 minutos se o usuário estiver ativo
+  },
+  jwt: {
+    maxAge: 2 * 60 * 60, // 2 horas de validade do token JWT
+  },
+  secret: process.env.NEXTAUTH_SECRET,
   pages: {
     signIn: "/login",
   },
   providers: [
+    ...(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+      ? [
+          GoogleProvider({
+            clientId: process.env.GOOGLE_CLIENT_ID,
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+            allowDangerousEmailAccountLinking: true,
+          }),
+        ]
+      : [
+          // Fallback provider se as chaves ainda não estiverem preenchidas no .env
+          GoogleProvider({
+            clientId: process.env.GOOGLE_CLIENT_ID || "dummy_google_client_id",
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET || "dummy_google_client_secret",
+            allowDangerousEmailAccountLinking: true,
+          }),
+        ]),
     CredentialsProvider({
       name: "Credentials",
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Senha", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) return null;
 
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email },
+        const emailClean = credentials.email.toLowerCase().trim();
+        const clientInfo = extractClientInfo(req);
+
+        // 1. Rate Limiting por email para evitar ataques de força bruta (5 tentativas a cada 15 min)
+        const rl = rateLimit(`login:${emailClean}`, {
+          max: 5,
+          windowMs: 15 * 60 * 1000,
+          blockDurationMs: 15 * 60 * 1000,
         });
-        if (!user) return null;
+
+        if (!rl.success) {
+          logAudit({
+            timestamp: new Date().toISOString(),
+            action: "AUTH_LOGIN_FAILED",
+            userEmail: emailClean,
+            role: "VISITANTE",
+            ip: clientInfo.ip,
+            device: clientInfo.device,
+            location: clientInfo.location,
+            userAgent: clientInfo.userAgent,
+            details: { reason: "Bloqueio temporário por excesso de tentativas (Rate Limit)" },
+          });
+
+          throw new Error(
+            `Conta temporariamente bloqueada por excesso de tentativas. Tente novamente em ${rl.retryAfterSeconds || 900} segundos.`
+          );
+        }
+
+        const user = await prisma.user.findUnique({
+          where: { email: emailClean },
+        });
+
+        if (!user) {
+          logAudit({
+            timestamp: new Date().toISOString(),
+            action: "AUTH_LOGIN_FAILED",
+            userEmail: emailClean,
+            role: "VISITANTE",
+            ip: clientInfo.ip,
+            device: clientInfo.device,
+            location: clientInfo.location,
+            userAgent: clientInfo.userAgent,
+            details: { reason: "E-mail não cadastrado no sistema" },
+          });
+          return null;
+        }
 
         const senhaValida = await bcrypt.compare(credentials.password, user.password);
-        if (!senhaValida) return null;
+        if (!senhaValida) {
+          logAudit({
+            timestamp: new Date().toISOString(),
+            action: "AUTH_LOGIN_FAILED",
+            userId: user.id,
+            userEmail: user.email,
+            userName: user.name,
+            role: user.role as any,
+            ip: clientInfo.ip,
+            device: clientInfo.device,
+            location: clientInfo.location,
+            userAgent: clientInfo.userAgent,
+            details: { reason: "Senha incorreta fornecida" },
+          });
+          return null;
+        }
+
+        // Login efetuado com sucesso
+        logAudit({
+          timestamp: new Date().toISOString(),
+          action: "AUTH_LOGIN_SUCCESS",
+          userId: user.id,
+          userEmail: user.email,
+          userName: user.name,
+          role: user.role as any,
+          ip: clientInfo.ip,
+          device: clientInfo.device,
+          location: clientInfo.location,
+          userAgent: clientInfo.userAgent,
+          details: { method: "Credenciais (E-mail + Senha)" },
+        });
 
         return { id: user.id, name: user.name, email: user.email, role: user.role };
       },
     }),
   ],
+  events: {
+    async signOut({ token }) {
+      if (token) {
+        logAudit({
+          timestamp: new Date().toISOString(),
+          action: "AUTH_LOGOUT",
+          userId: token.id as string,
+          userEmail: token.email || undefined,
+          userName: token.name || undefined,
+          role: (token.role as any) || "USER",
+          details: { event: "Sessão encerrada pelo utilizador" },
+        });
+      }
+    },
+  },
   callbacks: {
+    async signIn({ user, account, profile }) {
+      if (account?.provider === "google") {
+        if (!user?.email) return false;
+        const emailClean = user.email.toLowerCase().trim();
+
+        let dbUser = await prisma.user.findUnique({
+          where: { email: emailClean },
+        });
+
+        if (!dbUser) {
+          // Cria novo leitor automaticamente com Role USER
+          const randomPassword = await bcrypt.hash(
+            Math.random().toString(36) + Date.now().toString(),
+            10
+          );
+          dbUser = await prisma.user.create({
+            data: {
+              name: user.name || "Leitor",
+              email: emailClean,
+              password: randomPassword,
+              role: "USER",
+            },
+          });
+
+          logAudit({
+            timestamp: new Date().toISOString(),
+            action: "AUTH_LOGIN_SUCCESS",
+            userId: dbUser.id,
+            userEmail: dbUser.email,
+            userName: dbUser.name,
+            role: "USER",
+            details: { method: "Google OAuth (Novo registo de Leitor)" },
+          });
+        } else {
+          // Se for ADMIN tentando usar login Google de leitores, bloqueia
+          if (dbUser.role === "ADMIN") {
+            logAudit({
+              timestamp: new Date().toISOString(),
+              action: "AUTH_LOGIN_FAILED",
+              userId: dbUser.id,
+              userEmail: dbUser.email,
+              userName: dbUser.name,
+              role: "ADMIN",
+              details: { reason: "Administrador bloqueado de autenticar pelo login de leitores via Google OAuth" },
+            });
+            return "/login?error=AdminBlockedFromReaderLogin";
+          }
+
+          logAudit({
+            timestamp: new Date().toISOString(),
+            action: "AUTH_LOGIN_SUCCESS",
+            userId: dbUser.id,
+            userEmail: dbUser.email,
+            userName: dbUser.name,
+            role: dbUser.role as any,
+            details: { method: "Google OAuth (Login de Leitor)" },
+          });
+        }
+
+        user.id = dbUser.id;
+        (user as any).role = dbUser.role;
+        return true;
+      }
+      return true;
+    },
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
         token.role = (user as any).role;
+      }
+      if ((!token.role || !token.id) && token.email) {
+        const dbUser = await prisma.user.findUnique({
+          where: { email: token.email.toLowerCase().trim() },
+        });
+        if (dbUser) {
+          token.id = dbUser.id;
+          token.role = dbUser.role;
+        }
       }
       return token;
     },

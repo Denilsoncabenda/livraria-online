@@ -1,3 +1,4 @@
+
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import fs from "fs";
@@ -109,39 +110,6 @@ async function main() {
   if (!fs.existsSync(storagePath)) {
     fs.mkdirSync(storagePath, { recursive: true });
   }
-
-  // 1. Criar Usuários
-  const adminPassword = await bcrypt.hash("admin123", 10);
-  const adminUser = await prisma.user.upsert({
-    where: { email: "admin@livraria.com" },
-    update: {
-      name: "Administrador Geral",
-      password: adminPassword,
-      role: "ADMIN",
-    },
-    create: {
-      name: "Administrador Geral",
-      email: "admin@livraria.com",
-      password: adminPassword,
-      role: "ADMIN",
-    },
-  });
-
-  const leitorPassword = await bcrypt.hash("leitor123", 10);
-  const leitorUser = await prisma.user.upsert({
-    where: { email: "leitor@livraria.com" },
-    update: {
-      name: "Lucas Fernandes",
-      password: leitorPassword,
-      role: "USER",
-    },
-    create: {
-      name: "Lucas Fernandes",
-      email: "leitor@livraria.com",
-      password: leitorPassword,
-      role: "USER",
-    },
-  });
 
   // 2. Livros de Demonstração
   const sampleBooks = [

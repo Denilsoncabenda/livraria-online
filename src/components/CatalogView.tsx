@@ -15,7 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { HeroSlide } from "@/lib/banners";
+import { HeroSlide } from "@/lib/types/banners";
 
 interface BookItem {
   id: string;

@@ -1,0 +1,75 @@
+import crypto from "crypto";
+
+const SIGNED_URL_SECRET = process.env.NEXTAUTH_SECRET || "fallback_insecure_key_change_me";
+
+/** Duração padrão do token de acesso ao livro: 1 hora (3600 segundos) */
+const DEFAULT_EXPIRY_SECONDS = 60 * 60;
+
+export interface BookAccessPayload {
+  bookId: string;
+  userId: string;
+  exp: number;
+}
+
+/**
+ * Gera um token assinado (HMAC-SHA256) seguro e sem dependências externas.
+ * O token tem a estrutura: Base64Url(payload).AssinaturaHex
+ */
+export async function generateBookAccessToken(
+  bookId: string,
+  userId: string,
+  expirySeconds = DEFAULT_EXPIRY_SECONDS
+): Promise<string> {
+  const exp = Math.floor(Date.now() / 1000) + expirySeconds;
+  const payload: BookAccessPayload = { bookId, userId, exp };
+
+  const payloadString = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const signature = crypto
+    .createHmac("sha256", SIGNED_URL_SECRET)
+    .update(payloadString)
+    .digest("hex");
+
+  return `${payloadString}.${signature}`;
+}
+
+/**
+ * Valida o token assinado e confirma que ainda está dentro do prazo de validade.
+ */
+export async function verifyBookAccessToken(token: string): Promise<BookAccessPayload> {
+  if (!token || !token.includes(".")) {
+    throw new Error("Token inválido");
+  }
+
+  const [payloadString, signature] = token.split(".");
+  if (!payloadString || !signature) {
+    throw new Error("Formato de token inválido");
+  }
+
+  // Recalcula a assinatura esperada
+  const expectedSignature = crypto
+    .createHmac("sha256", SIGNED_URL_SECRET)
+    .update(payloadString)
+    .digest("hex");
+
+  // Comparação segura contra timing attacks (constant-time)
+  const sigBuffer = Buffer.from(signature, "hex");
+  const expectedBuffer = Buffer.from(expectedSignature, "hex");
+
+  if (
+    sigBuffer.length !== expectedBuffer.length ||
+    !crypto.timingSafeEqual(sigBuffer, expectedBuffer)
+  ) {
+    throw new Error("Assinatura do token inválida");
+  }
+
+  // Decodifica o payload
+  const decoded = Buffer.from(payloadString, "base64url").toString("utf-8");
+  const payload: BookAccessPayload = JSON.parse(decoded);
+
+  const now = Math.floor(Date.now() / 1000);
+  if (payload.exp && now > payload.exp) {
+    throw new Error("Token de acesso expirado");
+  }
+
+  return payload;
+}

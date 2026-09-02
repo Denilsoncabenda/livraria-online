@@ -32,6 +32,7 @@ import {
 import { formatCurrency } from "@/lib/utils";
 import { toast } from "sonner";
 import { BookCard } from "@/components/BookCard";
+import { useSettings } from "@/components/providers/SettingsProvider";
 
 interface BookDetailData {
   id: string;
@@ -69,6 +70,7 @@ export function BookDetailView({
 }: BookDetailViewProps) {
   const { data: session } = useSession();
   const router = useRouter();
+  const { settings } = useSettings();
 
   const [saved, setSaved] = useState(isSavedInitial);
   const [purchased, setPurchased] = useState(isPurchasedInitial);
@@ -146,6 +148,7 @@ export function BookDetailView({
         setPurchased(true);
         setSaved(true);
         setPurchaseStatus("success");
+        router.refresh();
         setTimeout(() => {
           setCheckoutModalOpen(false);
         }, 1200);
@@ -316,7 +319,7 @@ export function BookDetailView({
                       Grátis
                     </span>
                   ) : (
-                    formatCurrency(book.price)
+                    formatCurrency(book.price, settings.currencySymbol)
                   )}
                 </span>
               </div>
@@ -366,7 +369,7 @@ export function BookDetailView({
                     className="w-full text-sm font-semibold shadow-sm gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
                   >
                     <ShoppingBag className="h-4 w-4" />
-                    Comprar Livro ({formatCurrency(book.price)})
+                    Comprar Livro ({formatCurrency(book.price, settings.currencySymbol)})
                   </Button>
 
                   <Link href={`/ler/${book.id}`} className="w-full">
@@ -481,7 +484,7 @@ export function BookDetailView({
                 <p className="text-xs text-muted-foreground">{book.author}</p>
               </div>
               <span className="text-base font-bold text-accent">
-                {formatCurrency(book.price)}
+                {formatCurrency(book.price, settings.currencySymbol)}
               </span>
             </div>
 
@@ -515,7 +518,7 @@ export function BookDetailView({
               className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
             >
               <CreditCard className="h-4 w-4" />
-              {buying ? "Processando..." : `Confirmar Pagamento (${formatCurrency(book.price)})`}
+              {buying ? "Processando..." : `Confirmar Pagamento (${formatCurrency(book.price, settings.currencySymbol)})`}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { formatCurrency } from "@/lib/utils";
 import { useState } from "react";
 import { useSession } from "next-auth/react";
+import { useSettings } from "@/components/providers/SettingsProvider";
 
 export interface BookCardProps {
   id: string;
@@ -50,6 +51,7 @@ export function BookCard({
   onSaveToggle,
 }: BookCardProps) {
   const { data: session } = useSession();
+  const { settings } = useSettings();
   const [saved, setSaved] = useState(isSaved);
   const [saving, setSaving] = useState(false);
   const [alert, setAlert] = useState<{ type: "success" | "error" | "info"; message: string } | null>(null);
@@ -210,7 +212,7 @@ export function BookCard({
             {isFree ? (
               <span className="text-accent font-semibold">Grátis</span>
             ) : (
-              formatCurrency(numPrice)
+              formatCurrency(numPrice, settings.currencySymbol)
             )}
           </div>
         </div>

@@ -3,20 +3,24 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { AdminBookManager } from "@/components/AdminBookManager";
+import type { Metadata } from "next";
 
-export const revalidate = 0; // Dynamic server rendering
+export const metadata: Metadata = {
+  title: "Gestão de Livros | Painel Admin",
+};
+
+export const revalidate = 0;
 
 export default async function AdminPage() {
   const session = await getServerSession(authOptions);
 
   if (!session?.user) {
-    redirect("/login?callbackUrl=/admin");
+    redirect("/admin/login");
   }
 
   const userRole = (session.user as any).role;
   if (userRole !== "ADMIN") {
-    // Redireciona usuários sem privilégio de administrador
-    redirect("/");
+    redirect("/biblioteca");
   }
 
   const books = await prisma.book.findMany({
@@ -35,7 +39,13 @@ export default async function AdminPage() {
   }));
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+    <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl w-full mx-auto">
+      <div>
+        <h1 className="font-display text-2xl lg:text-3xl font-bold text-foreground">Gestão de Livros</h1>
+        <p className="text-xs sm:text-sm text-muted-foreground font-sans mt-1">
+          Cadastre novos livros, gerencie o acervo digital e configure os banners da vitrine principal
+        </p>
+      </div>
       <AdminBookManager initialBooks={serializedBooks} />
     </main>
   );

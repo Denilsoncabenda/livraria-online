@@ -2,22 +2,46 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { z } from "zod";
+import { validateOrigin, getSafeErrorMessage } from "@/lib/security";
+
+const progressoSchema = z.object({
+  bookId: z.string().cuid("ID do livro inválido"),
+  page: z.number().int("Número de página deve ser inteiro").min(1, "Página mínima é 1").max(50000, "Número de página inválido"),
+});
 
 // POST /api/biblioteca/progresso -> atualiza a última página lida
 export async function POST(req: NextRequest) {
   try {
+    // 1. Anti-CSRF
+    if (!validateOrigin(req)) {
+      return NextResponse.json({ erro: "Origem da requisição não permitida" }, { status: 403 });
+    }
+
     const session = await getServerSession(authOptions);
     if (!session?.user) {
       return NextResponse.json({ erro: "Não autenticado" }, { status: 401 });
     }
 
-    const { bookId, page } = await req.json();
-
-    if (!bookId || typeof page !== "number") {
-      return NextResponse.json({ erro: "Dados de progresso inválidos" }, { status: 400 });
+    const body = await req.json();
+    const result = progressoSchema.safeParse(body);
+    if (!result.success) {
+      return NextResponse.json({ erro: result.error.errors[0].message }, { status: 400 });
     }
 
+    const { bookId, page } = result.data;
     const userId = (session.user as any).id;
+
+    // Verifica que o livro existe antes de actualizar o progresso
+    const book = await prisma.book.findUnique({ where: { id: bookId }, select: { id: true, pages: true } });
+    if (!book) {
+      return NextResponse.json({ erro: "Livro não encontrado" }, { status: 404 });
+    }
+
+    // Valida que a página não ultrapassa o total de páginas do livro
+    if (book.pages && page > book.pages) {
+      return NextResponse.json({ erro: "Número de página excede o total do livro" }, { status: 400 });
+    }
 
     const userBook = await prisma.userBook.upsert({
       where: {
@@ -43,6 +67,9 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: any) {
     console.error("Erro ao salvar progresso:", error);
-    return NextResponse.json({ erro: "Erro ao salvar progresso" }, { status: 500 });
+    return NextResponse.json(
+      { erro: getSafeErrorMessage(error, "Erro ao salvar progresso de leitura") },
+      { status: 500 }
+    );
   }
 }

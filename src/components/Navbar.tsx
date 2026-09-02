@@ -8,10 +8,9 @@ import {
   BookOpen,
   Library,
   LogOut,
-  PlusCircle,
+  ShieldCheck,
   Menu,
   X,
-  ShieldCheck,
   Sun,
   Moon,
 } from "lucide-react";
@@ -27,19 +26,21 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { useTheme } from "@/components/providers/ThemeProvider";
+import { useSettings } from "@/components/providers/SettingsProvider";
 
 export function Navbar() {
   const { data: session } = useSession();
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
+  const { settings } = useSettings();
 
   const user = session?.user as any;
   const isAdmin = user?.role === "ADMIN";
 
-  // O leitor tem sua própria barra de ferramentas dedicada
-  const isReaderPage = pathname.startsWith("/ler/");
-  if (isReaderPage) return null;
+  // O leitor e o painel administrativo possuem layouts próprios e dedicados
+  const hideNavbar = pathname.startsWith("/ler/") || pathname.startsWith("/admin");
+  if (hideNavbar) return null;
 
   const userInitials = user?.name
     ? user.name
@@ -56,12 +57,21 @@ export function Navbar() {
 
         {/* ── Logo / Marca ── */}
         <Link href="/" className="flex items-center gap-3 group shrink-0">
-          <div className="h-9 w-9 rounded-lg bg-[hsl(var(--accent))] flex items-center justify-center text-[hsl(var(--header-bg))] shadow-gold-sm group-hover:scale-105 transition-transform duration-200">
-            <BookOpen className="h-5 w-5" />
-          </div>
+          <img
+            src="/images/1.jpeg"
+            alt="Livraria Online"
+            className="h-9 w-9 rounded-lg object-cover shadow-sm group-hover:scale-105 transition-transform duration-200"
+          />
           <div className="flex flex-col">
             <span className="font-display text-lg font-bold tracking-tight leading-none text-[hsl(var(--header-text))]">
-              Livraria<span className="text-[hsl(var(--accent))]">Online</span>
+              {settings.storeName.split(" ").length > 1 ? (
+                <>
+                  {settings.storeName.split(" ").slice(0, -1).join(" ")}
+                  <span className="text-[hsl(var(--accent))]">{" "}{settings.storeName.split(" ").slice(-1)[0]}</span>
+                </>
+              ) : (
+                <span className="text-[hsl(var(--accent))]">{settings.storeName}</span>
+              )}
             </span>
             <span className="text-[10px] text-[hsl(var(--header-text)/0.60)] font-sans font-medium tracking-widest -mt-0.5 uppercase">
               LEIA &amp; APRENDA
@@ -99,23 +109,6 @@ export function Navbar() {
               >
                 <Library className="h-4 w-4" />
                 Minha Biblioteca
-              </button>
-            </Link>
-          )}
-
-          {isAdmin && (
-            <Link href="/admin">
-              <button
-                className={`
-                  flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium font-sans transition-colors
-                  ${pathname === "/admin"
-                    ? "bg-[hsl(var(--accent)/0.20)] text-[hsl(var(--accent))] font-semibold"
-                    : "text-[hsl(var(--header-text)/0.80)] hover:bg-[hsl(var(--header-text)/0.08)] hover:text-[hsl(var(--header-text))]"
-                  }
-                `}
-              >
-                <PlusCircle className="h-4 w-4" />
-                Painel Admin
               </button>
             </Link>
           )}
@@ -189,15 +182,6 @@ export function Navbar() {
                     Minha Biblioteca
                   </Link>
                 </DropdownMenuItem>
-
-                {isAdmin && (
-                  <DropdownMenuItem asChild>
-                    <Link href="/admin" className="w-full flex items-center cursor-pointer">
-                      <PlusCircle className="mr-2 h-4 w-4 text-accent" />
-                      Painel Admin
-                    </Link>
-                  </DropdownMenuItem>
-                )}
 
                 <DropdownMenuSeparator />
 
@@ -281,7 +265,6 @@ export function Navbar() {
             {[
               { href: "/catalogo", label: "Catálogo", icon: <BookOpen className="h-4 w-4" /> },
               ...(session ? [{ href: "/biblioteca", label: "Minha Biblioteca", icon: <Library className="h-4 w-4" /> }] : []),
-              ...(isAdmin ? [{ href: "/admin", label: "Painel Admin", icon: <PlusCircle className="h-4 w-4" /> }] : []),
             ].map((item) => (
               <Link
                 key={item.href}

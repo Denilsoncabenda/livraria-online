@@ -23,6 +23,7 @@ import {
   Lock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useTheme } from "@/components/providers/ThemeProvider";
 
 // Worker configuration para PDF.js
 pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version || "3.11.174"}/pdf.worker.min.js`;
@@ -35,10 +36,62 @@ interface BookReaderProps {
   initialPage?: number;
   totalPages?: number | null;
   format: "PDF" | "EPUB";
+  backUrl?: string;
 }
 
 type ReaderTheme = "dark" | "sepia" | "light";
 type ViewMode = "interactive" | "native";
+
+const THEME_STYLES = {
+  dark: {
+    root: "bg-slate-950 text-slate-100",
+    headerFooter: "bg-slate-900/95 border-slate-800 text-slate-100",
+    divider: "bg-slate-800",
+    controlBg: "bg-slate-800/80 border-slate-700/80 text-slate-300",
+    input: "bg-slate-800 border-slate-700 text-slate-100 focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400/50",
+    btnGhost: "text-slate-300 hover:text-white hover:bg-slate-800/90",
+    btnOutline: "border-slate-700 bg-slate-800/60 text-slate-200 hover:bg-slate-800 hover:text-white",
+    muted: "text-slate-400",
+    accent: "text-indigo-400",
+    pageRing: "ring-1 ring-slate-800 shadow-2xl shadow-black/80",
+    loadingRing: "border-indigo-400",
+    themeBtnDark: "bg-slate-950 text-indigo-400 ring-1 ring-indigo-500/50 shadow-xs",
+    themeBtnSepia: "bg-[#e8dcba] text-[#5b4636] hover:bg-[#ded0aa]",
+    themeBtnLight: "bg-slate-800 text-slate-300 hover:bg-slate-700",
+  },
+  sepia: {
+    root: "bg-[#f4ebd0] text-[#4a3b2c]",
+    headerFooter: "bg-[#e8dcba]/95 border-[#d8c79c] text-[#4a3b2c]",
+    divider: "bg-[#d8c79c]",
+    controlBg: "bg-[#ded0aa]/80 border-[#cfbe90] text-[#5b4636]",
+    input: "bg-[#faf3df] border-[#cfbe90] text-[#4a3b2c] focus:border-[#996515] focus:ring-1 focus:ring-[#996515]/30",
+    btnGhost: "text-[#5b4636] hover:text-[#2c1e11] hover:bg-[#d8c79c]/80",
+    btnOutline: "border-[#cfbe90] bg-[#e2d4b0]/70 text-[#4a3b2c] hover:bg-[#d8c79c] hover:text-[#2c1e11]",
+    muted: "text-[#7a6450]",
+    accent: "text-[#996515]",
+    pageRing: "ring-1 ring-[#cfbe90] shadow-2xl shadow-amber-950/20",
+    loadingRing: "border-[#996515]",
+    themeBtnDark: "bg-[#5b4636] text-[#f4ebd0] hover:bg-[#4a3b2c]",
+    themeBtnSepia: "bg-[#faf3df] text-[#996515] font-bold ring-1 ring-[#996515]/60 shadow-xs",
+    themeBtnLight: "bg-[#ded0aa] text-[#4a3b2c] hover:bg-[#d8c79c]",
+  },
+  light: {
+    root: "bg-slate-100 text-slate-900",
+    headerFooter: "bg-white/95 border-slate-200 text-slate-800",
+    divider: "bg-slate-200",
+    controlBg: "bg-slate-100/90 border-slate-200 text-slate-700",
+    input: "bg-white border-slate-300 text-slate-900 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600/30",
+    btnGhost: "text-slate-600 hover:text-slate-900 hover:bg-slate-100",
+    btnOutline: "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-900",
+    muted: "text-slate-500",
+    accent: "text-indigo-600",
+    pageRing: "ring-1 ring-slate-200 shadow-2xl shadow-slate-300/60",
+    loadingRing: "border-indigo-600",
+    themeBtnDark: "bg-slate-800 text-slate-200 hover:bg-slate-700",
+    themeBtnSepia: "bg-[#e8dcba] text-[#5b4636] hover:bg-[#ded0aa]",
+    themeBtnLight: "bg-white text-indigo-600 font-semibold ring-1 ring-slate-300 shadow-xs",
+  },
+};
 
 export function BookReader({
   bookId,
@@ -48,13 +101,21 @@ export function BookReader({
   initialPage = 1,
   totalPages,
   format,
+  backUrl,
 }: BookReaderProps) {
+  const { theme: appTheme } = useTheme();
   const [viewMode, setViewMode] = useState<ViewMode>("interactive");
   const [numPages, setNumPages] = useState<number | null>(totalPages || null);
   const [pageNumber, setPageNumber] = useState<number>(Math.max(1, initialPage));
   const [inputPage, setInputPage] = useState<string>(String(Math.max(1, initialPage)));
   const [scale, setScale] = useState<number>(1.2);
-  const [theme, setTheme] = useState<ReaderTheme>("dark");
+  const [theme, setTheme] = useState<ReaderTheme>(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("livraria-reader-theme") as ReaderTheme | null;
+      if (saved && ["dark", "sepia", "light"].includes(saved)) return saved;
+    }
+    return appTheme === "dark" ? "dark" : "light";
+  });
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [savedStatus, setSavedStatus] = useState<string>("Sincronizado");
 
@@ -65,13 +126,43 @@ export function BookReader({
 
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Carrega o arquivo do livro via API autenticada como Blob URL seguro
+  const t = THEME_STYLES[theme];
+  const libraryHref = backUrl?.startsWith("/admin") ? "/admin/biblioteca" : "/biblioteca";
+
+  const handleSetTheme = (newTheme: ReaderTheme) => {
+    setTheme(newTheme);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("livraria-reader-theme", newTheme);
+    }
+  };
+
+  // Carrega o arquivo do livro via API autenticada e URL assinada como Blob URL seguro
   const fetchBookFile = useCallback(async () => {
     setLoading(true);
     setErrorInfo(null);
 
     try {
-      const res = await fetch(`/api/livros/${bookId}/stream`, {
+      // 1. Obtém token temporário assinado para o livro
+      let streamUrl = `/api/livros/${bookId}/stream`;
+      try {
+        const tokenRes = await fetch(`/api/livros/${bookId}/token`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          credentials: "include",
+        });
+        if (tokenRes.ok) {
+          const tokenData = await tokenRes.json();
+          if (tokenData.token) {
+            streamUrl = `/api/livros/${bookId}/stream?token=${encodeURIComponent(tokenData.token)}`;
+          }
+        }
+      } catch {
+        // Fallback para streaming autenticado direto
+      }
+
+      // 2. Faz o streaming com proteção de cache
+      const res = await fetch(streamUrl, {
         cache: "no-store",
         credentials: "include",
       });
@@ -213,24 +304,11 @@ export function BookReader({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [pageNumber, numPages]);
 
-  // Tema de leitura
-  const getThemeBackground = () => {
-    switch (theme) {
-      case "dark":
-        return "bg-slate-950 text-slate-100";
-      case "sepia":
-        return "bg-[#f4ebd0] text-[#5b4636]";
-      case "light":
-      default:
-        return "bg-slate-100 text-slate-900";
-    }
-  };
-
   // Se houver erro de permissão ou livro não encontrado
   if (errorInfo) {
     return (
-      <div className="flex flex-col h-screen w-screen items-center justify-center p-6 bg-background text-foreground">
-        <div className="max-w-md w-full p-8 rounded-3xl border border-border shadow-2xl bg-card text-center space-y-6">
+      <div className={`flex flex-col h-screen w-screen items-center justify-center p-6 ${t.root}`}>
+        <div className={`max-w-md w-full p-8 rounded-3xl border shadow-2xl text-center space-y-6 ${t.headerFooter}`}>
           <div className="h-16 w-16 rounded-full bg-destructive/10 text-destructive flex items-center justify-center mx-auto">
             {errorInfo.code === 403 ? <Lock className="h-8 w-8" /> : <AlertCircle className="h-8 w-8" />}
           </div>
@@ -239,19 +317,19 @@ export function BookReader({
             <h2 className="text-xl font-bold">
               {errorInfo.code === 403 ? "Acesso Restrito" : "Aviso de Leitura"}
             </h2>
-            <p className="text-sm text-muted-foreground leading-relaxed">
+            <p className={`text-sm leading-relaxed ${t.muted}`}>
               {errorInfo.message}
             </p>
           </div>
 
           <div className="flex flex-col gap-2 pt-2">
-            <Link href={`/livro/${bookId}`}>
-              <Button variant="gradient" className="w-full gap-2">
+            <Link href={backUrl || `/livro/${bookId}`}>
+              <Button className="w-full gap-2 bg-primary text-primary-foreground">
                 <ShoppingBag className="h-4 w-4" />
                 Ir para Detalhes do Livro
               </Button>
             </Link>
-            <Button variant="outline" onClick={fetchBookFile} className="gap-2">
+            <Button variant="outline" onClick={fetchBookFile} className={`gap-2 ${t.btnOutline}`}>
               <RefreshCw className="h-4 w-4" />
               Tentar Novamente
             </Button>
@@ -262,29 +340,28 @@ export function BookReader({
   }
 
   return (
-    <div className={`flex flex-col h-screen w-screen overflow-hidden select-none ${getThemeBackground()}`}>
+    <div className={`flex flex-col h-screen w-screen overflow-hidden select-none transition-colors duration-200 ${t.root}`}>
       {/* Barra de Ferramentas Superior */}
-      <header className="h-14 border-b border-border/40 bg-background/95 backdrop-blur-md px-4 flex items-center justify-between gap-3 z-30 shrink-0 shadow-xs">
+      <header className={`h-14 border-b px-4 flex items-center justify-between gap-3 z-30 shrink-0 shadow-xs backdrop-blur-md transition-colors duration-200 ${t.headerFooter}`}>
         {/* Lado Esquerdo: Voltar e Título */}
         <div className="flex items-center gap-3 min-w-0">
-          <Link href={`/livro/${bookId}`}>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="gap-1.5 text-xs text-muted-foreground hover:text-foreground h-8 px-2.5"
+          <Link href={backUrl || `/livro/${bookId}`}>
+            <button
+              className={`flex items-center gap-1.5 text-xs h-8 px-2.5 rounded-lg transition-colors font-medium ${t.btnGhost}`}
+              title="Voltar"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">Voltar</span>
-            </Button>
+            </button>
           </Link>
 
-          <div className="h-4 w-px bg-border hidden sm:block" />
+          <div className={`h-4 w-px hidden sm:block ${t.divider}`} />
 
           <div className="flex flex-col min-w-0">
-            <h1 className="text-xs sm:text-sm font-bold truncate text-foreground leading-tight">
+            <h1 className="text-xs sm:text-sm font-bold truncate leading-tight">
               {title}
             </h1>
-            <span className="text-[10px] text-muted-foreground truncate hidden sm:block">
+            <span className={`text-[10px] truncate hidden sm:block ${t.muted}`}>
               {author}
             </span>
           </div>
@@ -293,16 +370,14 @@ export function BookReader({
         {/* Centro: Controle de Páginas (quando no modo interativo) */}
         {viewMode === "interactive" && !loading && (
           <div className="flex items-center gap-1.5">
-            <Button
-              variant="ghost"
-              size="icon"
+            <button
               onClick={goToPrevPage}
               disabled={pageNumber <= 1}
-              className="h-8 w-8 text-foreground"
+              className={`h-8 w-8 rounded-lg flex items-center justify-center transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${t.btnGhost}`}
               title="Página Anterior (Seta Esquerda)"
             >
               <ChevronLeft className="h-4 w-4" />
-            </Button>
+            </button>
 
             <form
               onSubmit={handlePageInputSubmit}
@@ -313,110 +388,96 @@ export function BookReader({
                 value={inputPage}
                 onChange={(e) => setInputPage(e.target.value)}
                 onBlur={() => setInputPage(String(pageNumber))}
-                className="w-10 h-7 text-center rounded-md border border-input bg-background text-foreground text-xs focus:ring-1 focus:ring-indigo-500 font-mono"
+                className={`w-10 h-7 text-center rounded-md border text-xs font-mono outline-none transition-colors ${t.input}`}
               />
-              <span className="text-muted-foreground text-xs">
+              <span className={`text-xs ${t.muted}`}>
                 / {numPages || "..."}
               </span>
             </form>
 
-            <Button
-              variant="ghost"
-              size="icon"
+            <button
               onClick={goToNextPage}
               disabled={numPages ? pageNumber >= numPages : false}
-              className="h-8 w-8 text-foreground"
+              className={`h-8 w-8 rounded-lg flex items-center justify-center transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${t.btnGhost}`}
               title="Próxima Página (Seta Direita ou Espaço)"
             >
               <ChevronRight className="h-4 w-4" />
-            </Button>
+            </button>
           </div>
         )}
 
         {/* Lado Direito: Zoom, Alternância de Visualizador, Temas e Fullscreen */}
         <div className="flex items-center gap-2">
           {/* Botão de Alternar Modo de Visualização */}
-          <Button
-            variant="outline"
-            size="sm"
+          <button
             onClick={() => setViewMode(viewMode === "interactive" ? "native" : "interactive")}
-            className="h-8 text-xs gap-1.5 px-2.5 border-border"
+            className={`h-8 text-xs gap-1.5 px-2.5 rounded-lg border flex items-center transition-colors font-medium ${t.btnOutline}`}
             title="Alternar modo de leitura"
           >
             {viewMode === "interactive" ? (
               <>
-                <FileText className="h-3.5 w-3.5 text-indigo-500" />
+                <FileText className={`h-3.5 w-3.5 ${t.accent}`} />
                 <span className="hidden md:inline">Modo Navegador</span>
               </>
             ) : (
               <>
-                <BookOpen className="h-3.5 w-3.5 text-purple-500" />
+                <BookOpen className={`h-3.5 w-3.5 ${t.accent}`} />
                 <span className="hidden md:inline">Modo Interativo</span>
               </>
             )}
-          </Button>
+          </button>
 
           {/* Controles de Zoom (Modo Interativo) */}
           {viewMode === "interactive" && (
-            <div className="hidden lg:flex items-center gap-1 bg-muted/60 rounded-lg p-0.5 border border-border/40">
-              <Button
-                variant="ghost"
-                size="icon"
+            <div className={`hidden lg:flex items-center gap-0.5 rounded-lg p-0.5 border ${t.controlBg}`}>
+              <button
                 onClick={zoomOut}
-                className="h-7 w-7"
+                className={`h-7 w-7 rounded-md flex items-center justify-center transition-colors ${t.btnGhost}`}
                 title="Diminuir Zoom"
               >
                 <ZoomOut className="h-3.5 w-3.5" />
-              </Button>
+              </button>
               <button
                 onClick={resetZoom}
-                className="text-[11px] font-mono px-1.5 text-muted-foreground hover:text-foreground"
+                className={`text-[11px] font-mono px-1.5 hover:underline ${t.muted}`}
                 title="Redefinir Zoom"
               >
                 {Math.round(scale * 100)}%
               </button>
-              <Button
-                variant="ghost"
-                size="icon"
+              <button
                 onClick={zoomIn}
-                className="h-7 w-7"
+                className={`h-7 w-7 rounded-md flex items-center justify-center transition-colors ${t.btnGhost}`}
                 title="Aumentar Zoom"
               >
                 <ZoomIn className="h-3.5 w-3.5" />
-              </Button>
+              </button>
             </div>
           )}
 
-          {/* Seletor de Tema */}
-          <div className="flex items-center gap-0.5 bg-muted/60 rounded-lg p-0.5 border border-border/40">
+          {/* Seletor de Tema do Leitor */}
+          <div className={`flex items-center gap-0.5 rounded-lg p-0.5 border ${t.controlBg}`}>
             <button
-              onClick={() => setTheme("dark")}
-              className={`h-7 w-7 rounded-md flex items-center justify-center transition-colors ${
-                theme === "dark"
-                  ? "bg-slate-900 text-indigo-400 shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
+              onClick={() => handleSetTheme("dark")}
+              className={`h-7 w-7 rounded-md flex items-center justify-center transition-all ${
+                theme === "dark" ? t.themeBtnDark : t.btnGhost
               }`}
               title="Modo Escuro"
             >
               <Moon className="h-3.5 w-3.5" />
             </button>
             <button
-              onClick={() => setTheme("sepia")}
-              className={`h-7 w-7 rounded-md flex items-center justify-center transition-colors ${
-                theme === "sepia"
-                  ? "bg-[#ecdcb3] text-[#5b4636] shadow-xs font-bold"
-                  : "text-muted-foreground hover:text-foreground"
+              onClick={() => handleSetTheme("sepia")}
+              className={`h-7 w-7 rounded-md flex items-center justify-center transition-all ${
+                theme === "sepia" ? t.themeBtnSepia : t.btnGhost
               }`}
               title="Modo Sépia (Conforto)"
             >
-              <span className="text-[10px]">S</span>
+              <span className="text-[10px] font-bold">S</span>
             </button>
             <button
-              onClick={() => setTheme("light")}
-              className={`h-7 w-7 rounded-md flex items-center justify-center transition-colors ${
-                theme === "light"
-                  ? "bg-white text-slate-800 shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
+              onClick={() => handleSetTheme("light")}
+              className={`h-7 w-7 rounded-md flex items-center justify-center transition-all ${
+                theme === "light" ? t.themeBtnLight : t.btnGhost
               }`}
               title="Modo Claro"
             >
@@ -425,30 +486,27 @@ export function BookReader({
           </div>
 
           {/* Alternar Tela Cheia */}
-          <Button
-            variant="ghost"
-            size="icon"
+          <button
             onClick={toggleFullscreen}
-            className="h-8 w-8 hidden sm:flex"
-            title="Tela Cheia"
+            className={`h-8 w-8 rounded-lg hidden sm:flex items-center justify-center transition-colors ${t.btnGhost}`}
+            title={isFullscreen ? "Sair da Tela Cheia" : "Tela Cheia"}
           >
             {isFullscreen ? (
               <Minimize2 className="h-3.5 w-3.5" />
             ) : (
               <Maximize2 className="h-3.5 w-3.5" />
             )}
-          </Button>
+          </button>
 
           {/* Link para Biblioteca */}
-          <Link href="/biblioteca">
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 text-xs gap-1.5 hidden xl:flex"
+          <Link href={libraryHref}>
+            <button
+              className={`h-8 text-xs gap-1.5 px-2.5 rounded-lg border hidden xl:flex items-center font-medium transition-colors ${t.btnOutline}`}
+              title="Ir para Biblioteca"
             >
-              <Library className="h-3.5 w-3.5 text-purple-500" />
+              <Library className={`h-3.5 w-3.5 ${t.accent}`} />
               Biblioteca
-            </Button>
+            </button>
           </Link>
         </div>
       </header>
@@ -460,14 +518,14 @@ export function BookReader({
       >
         {loading ? (
           <div className="flex flex-col items-center justify-center p-20 space-y-4">
-            <div className="h-10 w-10 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin" />
-            <span className="text-sm font-semibold text-muted-foreground animate-pulse">
+            <div className={`h-10 w-10 border-3 ${t.loadingRing} border-t-transparent rounded-full animate-spin`} />
+            <span className={`text-sm font-semibold animate-pulse ${t.muted}`}>
               Carregando livro para leitura online...
             </span>
           </div>
         ) : viewMode === "native" && blobUrl ? (
           /* Visualizador Nativo */
-          <div className="w-full h-full max-w-5xl rounded-2xl overflow-hidden shadow-2xl border border-border bg-background flex flex-col">
+          <div className={`w-full h-full max-w-5xl rounded-2xl overflow-hidden shadow-2xl border flex flex-col ${t.headerFooter}`}>
             <iframe
               src={`${blobUrl}#page=${pageNumber}&view=FitH`}
               className="w-full h-full border-0 flex-1 min-h-[600px]"
@@ -476,23 +534,15 @@ export function BookReader({
           </div>
         ) : blobUrl ? (
           /* Visualizador Interativo com Blob URL estável */
-          <div className="relative flex flex-col items-center max-w-full">
-            <div
-              className={`rounded-xl shadow-2xl overflow-hidden transition-all duration-300 ${
-                theme === "dark"
-                  ? "ring-1 ring-slate-800 shadow-indigo-500/10"
-                  : theme === "sepia"
-                  ? "ring-1 ring-[#dec99f] shadow-amber-900/15"
-                  : "ring-1 ring-slate-300 shadow-slate-400/25"
-              }`}
-            >
+          <div className="relative flex flex-col items-center max-w-full pb-8">
+            <div className={`rounded-xl overflow-hidden transition-all duration-300 ${t.pageRing}`}>
               <Document
                 file={blobUrl}
                 onLoadSuccess={onDocumentLoadSuccess}
                 onLoadError={onDocumentLoadError}
                 loading={
                   <div className="flex items-center justify-center p-12">
-                    <div className="h-8 w-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+                    <div className={`h-8 w-8 border-2 ${t.loadingRing} border-t-transparent rounded-full animate-spin`} />
                   </div>
                 }
                 className="flex justify-center"
@@ -511,24 +561,24 @@ export function BookReader({
       </div>
 
       {/* Barra de Status Inferior */}
-      <footer className="h-8 border-t border-border/40 bg-background/90 backdrop-blur-md px-4 flex items-center justify-between text-[11px] text-muted-foreground z-30 shrink-0">
+      <footer className={`h-8 border-t px-4 flex items-center justify-between text-[11px] z-30 shrink-0 backdrop-blur-md transition-colors duration-200 ${t.headerFooter}`}>
         <div className="flex items-center gap-2">
           <span className="flex items-center gap-1 font-medium">
-            <Bookmark className="h-3 w-3 text-indigo-500" />
-            {savedStatus}
+            <Bookmark className={`h-3 w-3 ${t.accent}`} />
+            <span className={t.accent}>{savedStatus}</span>
           </span>
-          <span className="text-border">|</span>
-          <span className="text-[10px] hidden sm:inline">
+          <span className={t.muted}>|</span>
+          <span className={`text-[10px] hidden sm:inline ${t.muted}`}>
             Modo: {viewMode === "interactive" ? "Interativo" : "Nativo"}
           </span>
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="hidden md:inline text-[10px]">
+          <span className={`hidden md:inline text-[10px] ${t.muted}`}>
             Navegue com as <strong>Setas do Teclado</strong> ou <strong>Espaço</strong>
           </span>
           {numPages && (
-            <span className="font-mono font-semibold text-foreground">
+            <span className="font-mono font-semibold">
               {Math.round((pageNumber / numPages) * 100)}% lido
             </span>
           )}

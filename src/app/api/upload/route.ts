@@ -1,15 +1,38 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { validateOrigin, getSafeErrorMessage } from "@/lib/security";
 import fs from "fs";
 import path from "path";
 
 const BOOKS_STORAGE_PATH = process.env.BOOKS_STORAGE_PATH || "./storage/books";
 
+// Tipos de ficheiro permitidos (verificação real de MIME type, não só extensão)
+const ALLOWED_BOOK_MIME_TYPES = ["application/pdf", "application/epub+zip"];
+const ALLOWED_COVER_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_BOOK_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
+const MAX_COVER_SIZE_BYTES = 5 * 1024 * 1024;  // 5 MB
+
+// Sanitiza o nome de ficheiro e previne path traversal
+function sanitizeFileName(name: string): string {
+  const basename = path.basename(name);
+  return basename.replace(/[^a-zA-Z0-9.\-_]/g, "_");
+}
+
+function isSafePath(rootDir: string, targetPath: string): boolean {
+  const resolved = path.resolve(targetPath);
+  const resolvedRoot = path.resolve(rootDir);
+  return resolved.startsWith(resolvedRoot + path.sep) || resolved === resolvedRoot;
+}
+
 // POST /api/upload -> recebe um arquivo (PDF/EPUB ou Imagem de Capa) e salva de forma segura
-// Protegido: Apenas usuários com role ADMIN podem fazer upload
 export async function POST(req: NextRequest) {
   try {
+    // 1. Anti-CSRF
+    if (!validateOrigin(req)) {
+      return NextResponse.json({ erro: "Origem da requisição não permitida" }, { status: 403 });
+    }
+
     const session = await getServerSession(authOptions);
     
     if (!session?.user) {
@@ -32,32 +55,68 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ erro: "Nenhum arquivo enviado" }, { status: 400 });
     }
 
+    // Valida tipo de upload
+    if (type !== "book" && type !== "cover") {
+      return NextResponse.json({ erro: "Tipo de upload inválido" }, { status: 400 });
+    }
+
+    // Valida tamanho do ficheiro
+    const maxSize = type === "cover" ? MAX_COVER_SIZE_BYTES : MAX_BOOK_SIZE_BYTES;
+    if (file.size > maxSize) {
+      const maxMB = maxSize / (1024 * 1024);
+      return NextResponse.json(
+        { erro: `Arquivo muito grande. Máximo permitido: ${maxMB}MB` },
+        { status: 400 }
+      );
+    }
+
+    // Valida MIME type real do ficheiro
+    const allowedMimes = type === "cover" ? ALLOWED_COVER_MIME_TYPES : ALLOWED_BOOK_MIME_TYPES;
+    if (!allowedMimes.includes(file.type)) {
+      return NextResponse.json(
+        { erro: `Tipo de arquivo não permitido. Tipos aceites: ${allowedMimes.join(", ")}` },
+        { status: 400 }
+      );
+    }
+
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    // Sanitiza o nome do arquivo
-    const sanitizedName = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
+    const sanitizedName = sanitizeFileName(file.name);
     const uniqueFileName = `${Date.now()}-${sanitizedName}`;
 
     if (type === "cover") {
-      // Salva capas na pasta pública para renderização rápida
       const publicUploads = path.join(process.cwd(), "public", "uploads");
       if (!fs.existsSync(publicUploads)) {
         fs.mkdirSync(publicUploads, { recursive: true });
       }
-      fs.writeFileSync(path.join(publicUploads, uniqueFileName), buffer);
+
+      const targetPath = path.join(publicUploads, uniqueFileName);
+      if (!isSafePath(publicUploads, targetPath)) {
+        return NextResponse.json({ erro: "Nome de arquivo inválido" }, { status: 400 });
+      }
+
+      fs.writeFileSync(targetPath, buffer);
       return NextResponse.json({ fileUrl: `/uploads/${uniqueFileName}` }, { status: 201 });
     } else {
-      // Salva arquivo real do livro no storage privado fora de /public
       const pastaDestino = path.join(process.cwd(), BOOKS_STORAGE_PATH);
       if (!fs.existsSync(pastaDestino)) {
         fs.mkdirSync(pastaDestino, { recursive: true });
       }
-      fs.writeFileSync(path.join(pastaDestino, uniqueFileName), buffer);
+
+      const targetPath = path.join(pastaDestino, uniqueFileName);
+      if (!isSafePath(pastaDestino, targetPath)) {
+        return NextResponse.json({ erro: "Nome de arquivo inválido" }, { status: 400 });
+      }
+
+      fs.writeFileSync(targetPath, buffer);
       return NextResponse.json({ fileUrl: uniqueFileName }, { status: 201 });
     }
   } catch (error: any) {
     console.error("Erro no upload de arquivo:", error);
-    return NextResponse.json({ erro: "Erro ao realizar upload do arquivo" }, { status: 500 });
+    return NextResponse.json(
+      { erro: getSafeErrorMessage(error, "Erro ao realizar upload do arquivo") },
+      { status: 500 }
+    );
   }
 }

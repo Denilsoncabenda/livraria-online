@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { CatalogView } from "@/components/CatalogView";
 import { getStoredBanners } from "@/lib/banners";
+import { getStoredSettings } from "@/lib/settings";
 
 export const revalidate = 0; // Dynamic server rendering
 
@@ -24,6 +25,12 @@ export default async function HomePage({
   searchParams?: { q?: string; view?: string };
 }) {
   const session = await getServerSession(authOptions);
+  const settings = getStoredSettings();
+
+  // Se o catálogo for privado e o visitante não estiver logado, redireciona para login
+  if (!session?.user && !settings.catalogPublic) {
+    redirect("/login");
+  }
 
   // Redirecionamento inteligente: se o usuário já estiver logado e entrar em localhost:3000,
   // vai direto para o seu ambiente específico (Admin -> /admin, Leitor -> /biblioteca),

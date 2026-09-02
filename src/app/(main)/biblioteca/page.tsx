@@ -13,6 +13,11 @@ export default async function MinhaBibliotecaPage() {
     redirect("/login?callbackUrl=/biblioteca");
   }
 
+  const userRole = (session.user as any).role;
+  if (userRole === "ADMIN") {
+    redirect("/admin/biblioteca");
+  }
+
   const userId = (session.user as any).id;
   const userName = session.user.name || "Leitor";
 

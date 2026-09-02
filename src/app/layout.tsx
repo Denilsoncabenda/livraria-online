@@ -2,6 +2,7 @@ import "./globals.css";
 import type { Metadata } from "next";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
+import { SettingsProvider } from "@/components/providers/SettingsProvider";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { Toaster } from "@/components/ui/sonner";
@@ -43,10 +44,12 @@ export default function RootLayout({
       <body className="flex min-h-screen flex-col bg-background text-foreground transition-colors duration-300" style={{ fontFamily: "var(--font-body, 'Inter', sans-serif)" }}>
         <AuthProvider>
           <ThemeProvider>
-            <Navbar />
-            <div className="flex-1 flex flex-col">{children}</div>
-            <Footer />
-            <Toaster position="top-right" closeButton />
+            <SettingsProvider>
+              <Navbar />
+              <div className="flex-1 flex flex-col">{children}</div>
+              <Footer />
+              <Toaster position="top-right" closeButton />
+            </SettingsProvider>
           </ThemeProvider>
         </AuthProvider>
       </body>

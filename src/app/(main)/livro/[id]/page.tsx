@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/prisma";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { getStoredSettings } from "@/lib/settings";
 import { BookDetailView } from "@/components/BookDetailView";
 
 export const revalidate = 0; // Dynamic server rendering
@@ -12,6 +13,17 @@ export default async function LivroDetalhePage({
   params: { id: string };
 }) {
   const session = await getServerSession(authOptions);
+  const settings = getStoredSettings();
+
+  const userRole = (session?.user as any)?.role;
+  if (userRole === "ADMIN") {
+    redirect(`/admin/livro/${params.id}`);
+  }
+
+  // Se o catálogo for privado e o visitante não estiver logado, redireciona para login
+  if (!session?.user && !settings.catalogPublic) {
+    redirect(`/login?callbackUrl=/livro/${params.id}`);
+  }
 
   const livro = await prisma.book.findUnique({
     where: { id: params.id },

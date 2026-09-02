@@ -1,23 +1,33 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, Heart, Shield, Sparkles, Terminal, ArrowLeft, ShieldCheck, Bookmark } from "lucide-react";
+import { Shield, Sparkles, Terminal, ArrowLeft, ShieldCheck } from "lucide-react";
 import { usePathname } from "next/navigation";
+import { useSettings } from "@/components/providers/SettingsProvider";
 
 export function Footer() {
   const pathname = usePathname();
+  const { settings } = useSettings();
 
-  // Páginas do Leitor (/ler/...) e Admin (/admin): Footer compacto e funcional compartilhado
-  const isReaderOrAdmin = pathname.startsWith("/ler/") || pathname.startsWith("/admin");
+  // Oculta o rodapé completamente nas páginas de autenticação e no painel admin
+  if (
+    pathname === "/login" ||
+    pathname === "/register" ||
+    pathname.startsWith("/admin")
+  ) {
+    return null;
+  }
 
-  if (isReaderOrAdmin) {
-    const isReader = pathname.startsWith("/ler/");
+  // Páginas do Leitor (/ler/...): Footer compacto e funcional
+  const isReader = pathname.startsWith("/ler/");
+
+  if (isReader) {
     return (
       <footer className="mt-auto border-t border-border bg-card/90 py-4 text-xs text-muted-foreground font-sans transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link
-              href="/"
+              href="/catalogo"
               className="inline-flex items-center gap-1.5 text-primary hover:text-primary/80 font-medium transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
@@ -27,7 +37,11 @@ export function Footer() {
             <span className="flex items-center gap-1 text-foreground/80">
               {isReader ? (
                 <>
-                  <BookOpen className="h-3.5 w-3.5 text-accent" />
+                  <img
+                    src="/images/1.jpeg"
+                    alt="Logo"
+                    className="h-4 w-4 rounded object-cover inline-block"
+                  />
                   Modo Leitor Digital
                 </>
               ) : (
@@ -40,7 +54,7 @@ export function Footer() {
           </div>
 
           <div className="flex items-center gap-4 text-[11px]">
-            <span>© {new Date().getFullYear()} Livraria Online</span>
+            <span>© {new Date().getFullYear()} {settings.storeName}</span>
             <span className="text-border">•</span>
             <span className="text-muted-foreground">Ambiente Seguro</span>
           </div>
@@ -49,18 +63,27 @@ export function Footer() {
     );
   }
 
-  // Footer completo para a Página Principal e demais páginas
+  // Footer completo para a Página Principal, Catálogo e demais páginas
   return (
     <footer className="mt-auto border-t border-border bg-card/80 py-12 text-sm text-muted-foreground font-sans transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8">
-        {/* Brand info */}
+        {/* Brand info com imagem da Logo */}
         <div className="space-y-3 md:col-span-2">
-          <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center text-primary-foreground">
-              <BookOpen className="h-4 w-4" />
-            </div>
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/images/1.jpeg"
+              alt="Logo"
+              className="h-8 w-8 rounded-lg object-cover shadow-xs"
+            />
             <span className="font-display text-base font-bold text-foreground">
-              Livraria <span className="text-accent">Online</span>
+              {settings.storeName.split(" ").length > 1 ? (
+                <>
+                  {settings.storeName.split(" ").slice(0, -1).join(" ")}{" "}
+                  <span className="text-accent">{settings.storeName.split(" ").slice(-1)[0]}</span>
+                </>
+              ) : (
+                <span className="text-accent">{settings.storeName}</span>
+              )}
             </span>
           </div>
           <p className="max-w-md text-xs leading-relaxed">
@@ -85,7 +108,7 @@ export function Footer() {
           </h4>
           <ul className="space-y-2 text-xs">
             <li>
-              <Link href="/" className="hover:text-primary transition-colors">
+              <Link href="/catalogo" className="hover:text-primary transition-colors">
                 Catálogo de Livros
               </Link>
             </li>
@@ -125,7 +148,7 @@ export function Footer() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-        <p>© {new Date().getFullYear()} Livraria Online. Todos os direitos reservados.</p>
+        <p>© {new Date().getFullYear()} {settings.storeName}. Todos os direitos reservados.</p>
         <p className="flex items-center gap-1">
           Feito com dedicação para a arte da leitura.
         </p>
