@@ -233,5 +233,12 @@ export const authOptions: NextAuthOptions = {
       }
       return session;
     },
+    async redirect({ url, baseUrl }) {
+      // Permite redirecionamentos relativos (ex: /biblioteca)
+      if (url.startsWith("/")) return `${baseUrl}${url}`;
+      // Permite redirecionamento para o mesmo domínio
+      if (new URL(url).origin === baseUrl) return url;
+      return baseUrl;
+    },
   },
 };
