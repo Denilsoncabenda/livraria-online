@@ -6,6 +6,7 @@ import { SettingsProvider } from "@/components/providers/SettingsProvider";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { Toaster } from "@/components/ui/sonner";
+import { Analytics } from "@vercel/analytics/next";
 
 export const metadata: Metadata = {
   title: "Livraria Online - Leia, Compre e Baixe Livros Digitais",
@@ -52,6 +53,7 @@ export default function RootLayout({
             </SettingsProvider>
           </ThemeProvider>
         </AuthProvider>
+        <Analytics />
       </body>
     </html>
   );
