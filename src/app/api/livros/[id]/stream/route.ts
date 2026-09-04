@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { bookFileExists, getBookFilePath } from "@/lib/storage";
+import { bookFileExists, getBookFilePath, isRemoteUrl } from "@/lib/storage";
 import { verifyBookAccessToken } from "@/lib/signed-url";
 import { isAllowedReferer, getSafeErrorMessage } from "@/lib/security";
 import { logAudit, extractClientInfo } from "@/lib/audit-log";
@@ -124,6 +124,31 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       });
     }
 
+    const contentType = livro.format === "PDF" ? "application/pdf" : "application/epub+zip";
+    const contentDisposition = `inline; filename="${encodeURIComponent(livro.title)}.${livro.format.toLowerCase()}"`;
+
+    // Vercel Blob: proxy transparente para o leitor
+    if (isRemoteUrl(livro.fileUrl)) {
+      const blobResponse = await fetch(livro.fileUrl);
+      if (!blobResponse.ok) {
+        return NextResponse.json({ erro: "Arquivo do livro não encontrado no servidor" }, { status: 404 });
+      }
+
+      const blobBuffer = await blobResponse.arrayBuffer();
+      return new Response(blobBuffer, {
+        status: 200,
+        headers: {
+          "Content-Type": contentType,
+          "Content-Length": blobBuffer.byteLength.toString(),
+          "Accept-Ranges": "bytes",
+          "Content-Disposition": contentDisposition,
+          "Cache-Control": "private, no-cache, no-store, must-revalidate",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    }
+
+    // Ficheiro local (desenvolvimento)
     const filePath = getBookFilePath(livro.fileUrl);
     const fileBuffer = fs.readFileSync(filePath);
     const fileStat = fs.statSync(filePath);
@@ -131,10 +156,10 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     return new Response(new Uint8Array(fileBuffer), {
       status: 200,
       headers: {
-        "Content-Type": livro.format === "PDF" ? "application/pdf" : "application/epub+zip",
+        "Content-Type": contentType,
         "Content-Length": fileStat.size.toString(),
         "Accept-Ranges": "bytes",
-        "Content-Disposition": `inline; filename="${encodeURIComponent(livro.title)}.${livro.format.toLowerCase()}"`,
+        "Content-Disposition": contentDisposition,
         "Cache-Control": "private, no-cache, no-store, must-revalidate",
         "X-Content-Type-Options": "nosniff",
       },

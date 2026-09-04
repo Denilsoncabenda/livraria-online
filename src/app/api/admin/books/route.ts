@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { validateOrigin, getSafeErrorMessage } from "@/lib/security";
 import { logAudit, extractClientInfo } from "@/lib/audit-log";
+import { put } from "@vercel/blob";
 import fs from "fs";
 import path from "path";
 
@@ -19,6 +20,42 @@ const MAX_COVER_SIZE = 5 * 1024 * 1024;
 function sanitizeFileName(name: string): string {
   const base = path.basename(name);
   return base.replace(/[^a-zA-Z0-9.-]/g, "_");
+}
+
+function isVercelBlobEnabled(): boolean {
+  return !!process.env.BLOB_READ_WRITE_TOKEN;
+}
+
+async function saveBookFile(bookFile: File, uniqueFileName: string): Promise<string> {
+  if (isVercelBlobEnabled()) {
+    const blob = await put(`books/${uniqueFileName}`, bookFile, {
+      access: "public",
+      addRandomSuffix: false,
+    });
+    return blob.url;
+  } else {
+    const booksDir = path.join(process.cwd(), BOOKS_STORAGE_PATH);
+    if (!fs.existsSync(booksDir)) fs.mkdirSync(booksDir, { recursive: true });
+    const bookBuffer = Buffer.from(await bookFile.arrayBuffer());
+    fs.writeFileSync(path.join(booksDir, uniqueFileName), bookBuffer);
+    return uniqueFileName; // Nome do ficheiro local
+  }
+}
+
+async function saveCoverFile(coverFile: File, uniqueFileName: string): Promise<string> {
+  if (isVercelBlobEnabled()) {
+    const blob = await put(`covers/${uniqueFileName}`, coverFile, {
+      access: "public",
+      addRandomSuffix: false,
+    });
+    return blob.url;
+  } else {
+    const publicUploads = path.join(process.cwd(), "public", "uploads");
+    if (!fs.existsSync(publicUploads)) fs.mkdirSync(publicUploads, { recursive: true });
+    const coverBuffer = Buffer.from(await coverFile.arrayBuffer());
+    fs.writeFileSync(path.join(publicUploads, uniqueFileName), coverBuffer);
+    return `/uploads/${uniqueFileName}`;
+  }
 }
 
 // POST /api/admin/books -> Cadastra um novo livro com arquivo e capa
@@ -65,18 +102,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ erro: "Formato do livro inválido. Aceite: PDF ou EPUB" }, { status: 400 });
     }
 
-    // 1. Salvar arquivo do livro no storage privado
-    const booksDir = path.join(process.cwd(), BOOKS_STORAGE_PATH);
-    if (!fs.existsSync(booksDir)) {
-      fs.mkdirSync(booksDir, { recursive: true });
-    }
-
+    // Salvar arquivo do livro
     const sanitizedBookName = sanitizeFileName(bookFile.name);
     const uniqueBookFileName = `${Date.now()}-${sanitizedBookName}`;
-    const bookBuffer = Buffer.from(await bookFile.arrayBuffer());
-    fs.writeFileSync(path.join(booksDir, uniqueBookFileName), bookBuffer);
+    const fileUrl = await saveBookFile(bookFile, uniqueBookFileName);
 
-    // 2. Salvar capa
+    // Salvar capa
     let coverUrl: string | null = null;
     if (coverFile && coverFile.size > 0) {
       if (coverFile.size > MAX_COVER_SIZE) {
@@ -85,20 +116,12 @@ export async function POST(req: NextRequest) {
       if (coverFile.type && !ALLOWED_COVER_MIME_TYPES.includes(coverFile.type)) {
         return NextResponse.json({ erro: "Formato de imagem de capa inválido. Aceite: JPEG, PNG, WEBP" }, { status: 400 });
       }
-
-      const publicUploads = path.join(process.cwd(), "public", "uploads");
-      if (!fs.existsSync(publicUploads)) {
-        fs.mkdirSync(publicUploads, { recursive: true });
-      }
-
       const sanitizedCoverName = sanitizeFileName(coverFile.name);
       const uniqueCoverFileName = `${Date.now()}-${sanitizedCoverName}`;
-      const coverBuffer = Buffer.from(await coverFile.arrayBuffer());
-      fs.writeFileSync(path.join(publicUploads, uniqueCoverFileName), coverBuffer);
-      coverUrl = `/uploads/${uniqueCoverFileName}`;
+      coverUrl = await saveCoverFile(coverFile, uniqueCoverFileName);
     }
 
-    // 3. Criar registro no banco
+    // Criar registro no banco
     const book = await prisma.book.create({
       data: {
         title,
@@ -107,12 +130,12 @@ export async function POST(req: NextRequest) {
         price,
         format,
         description,
-        fileUrl: uniqueBookFileName,
+        fileUrl,
         coverUrl,
       },
     });
 
-    // 4. Log de auditoria com telemetria do dispositivo
+    // Log de auditoria
     logAudit({
       timestamp: new Date().toISOString(),
       action: "BOOK_CREATE",

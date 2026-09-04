@@ -2,6 +2,22 @@
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false, // Remove cabeçalho X-Powered-By: Next.js para dificultar reconhecimento de stack
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "*.blob.vercel-storage.com",
+      },
+      {
+        protocol: "https",
+        hostname: "lh3.googleusercontent.com",
+      },
+      {
+        protocol: "https",
+        hostname: "lh4.googleusercontent.com",
+      },
+    ],
+  },
   webpack: (config) => {
     config.resolve.alias.canvas = false;
     config.resolve.alias.encoding = false;
@@ -44,7 +60,7 @@ const nextConfig = {
               "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://accounts.google.com",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               // Permite imagens do próprio domínio, blobs (leitor de PDF), data URIs e avatares do Google
-              "img-src 'self' data: blob: https://lh3.googleusercontent.com https://lh4.googleusercontent.com",
+              "img-src 'self' data: blob: https://lh3.googleusercontent.com https://lh4.googleusercontent.com https://*.blob.vercel-storage.com",
               "font-src 'self' https://fonts.gstatic.com",
               // Permite chamadas à própria API e ao Google OAuth
               "connect-src 'self' https://accounts.google.com https://oauth2.googleapis.com",

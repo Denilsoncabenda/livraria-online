@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { validateOrigin, getSafeErrorMessage } from "@/lib/security";
+import { put } from "@vercel/blob";
 import fs from "fs";
 import path from "path";
 
@@ -25,6 +26,11 @@ function isSafePath(rootDir: string, targetPath: string): boolean {
   const resolved = path.resolve(targetPath);
   const resolvedRoot = path.resolve(rootDir);
   return resolved.startsWith(resolvedRoot + path.sep) || resolved === resolvedRoot;
+}
+
+// Verifica se o Vercel Blob está configurado (ambiente de produção)
+function isVercelBlobEnabled(): boolean {
+  return !!process.env.BLOB_READ_WRITE_TOKEN;
 }
 
 // POST /api/upload -> recebe um arquivo (PDF/EPUB ou Imagem de Capa) e salva de forma segura
@@ -81,38 +87,52 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-
     const sanitizedName = sanitizeFileName(file.name);
     const uniqueFileName = `${Date.now()}-${sanitizedName}`;
 
-    if (type === "cover") {
-      const publicUploads = path.join(process.cwd(), "public", "uploads");
-      if (!fs.existsSync(publicUploads)) {
-        fs.mkdirSync(publicUploads, { recursive: true });
-      }
+    // ─── Estratégia: Vercel Blob em produção, filesystem local em dev ───────
+    if (isVercelBlobEnabled()) {
+      // PRODUÇÃO: Usar Vercel Blob Storage
+      const folder = type === "cover" ? "covers" : "books";
+      
+      const blob = await put(`${folder}/${uniqueFileName}`, file, {
+        access: "public", // Necessário para leitura; proteção feita via API token
+        addRandomSuffix: false,
+      });
 
-      const targetPath = path.join(publicUploads, uniqueFileName);
-      if (!isSafePath(publicUploads, targetPath)) {
-        return NextResponse.json({ erro: "Nome de arquivo inválido" }, { status: 400 });
-      }
-
-      fs.writeFileSync(targetPath, buffer);
-      return NextResponse.json({ fileUrl: `/uploads/${uniqueFileName}` }, { status: 201 });
+      return NextResponse.json({ fileUrl: blob.url }, { status: 201 });
     } else {
-      const pastaDestino = path.join(process.cwd(), BOOKS_STORAGE_PATH);
-      if (!fs.existsSync(pastaDestino)) {
-        fs.mkdirSync(pastaDestino, { recursive: true });
-      }
+      // DESENVOLVIMENTO LOCAL: Usar filesystem
+      const bytes = await file.arrayBuffer();
+      const buffer = Buffer.from(bytes);
 
-      const targetPath = path.join(pastaDestino, uniqueFileName);
-      if (!isSafePath(pastaDestino, targetPath)) {
-        return NextResponse.json({ erro: "Nome de arquivo inválido" }, { status: 400 });
-      }
+      if (type === "cover") {
+        const publicUploads = path.join(process.cwd(), "public", "uploads");
+        if (!fs.existsSync(publicUploads)) {
+          fs.mkdirSync(publicUploads, { recursive: true });
+        }
 
-      fs.writeFileSync(targetPath, buffer);
-      return NextResponse.json({ fileUrl: uniqueFileName }, { status: 201 });
+        const targetPath = path.join(publicUploads, uniqueFileName);
+        if (!isSafePath(publicUploads, targetPath)) {
+          return NextResponse.json({ erro: "Nome de arquivo inválido" }, { status: 400 });
+        }
+
+        fs.writeFileSync(targetPath, buffer);
+        return NextResponse.json({ fileUrl: `/uploads/${uniqueFileName}` }, { status: 201 });
+      } else {
+        const pastaDestino = path.join(process.cwd(), BOOKS_STORAGE_PATH);
+        if (!fs.existsSync(pastaDestino)) {
+          fs.mkdirSync(pastaDestino, { recursive: true });
+        }
+
+        const targetPath = path.join(pastaDestino, uniqueFileName);
+        if (!isSafePath(pastaDestino, targetPath)) {
+          return NextResponse.json({ erro: "Nome de arquivo inválido" }, { status: 400 });
+        }
+
+        fs.writeFileSync(targetPath, buffer);
+        return NextResponse.json({ fileUrl: uniqueFileName }, { status: 201 });
+      }
     }
   } catch (error: any) {
     console.error("Erro no upload de arquivo:", error);

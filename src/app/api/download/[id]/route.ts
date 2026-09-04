@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { bookFileExists, getBookFilePath } from "@/lib/storage";
+import { bookFileExists, getBookFilePath, isRemoteUrl } from "@/lib/storage";
 import { verifyBookAccessToken } from "@/lib/signed-url";
 import { isAllowedReferer, getSafeErrorMessage } from "@/lib/security";
 import { logAudit, extractClientInfo } from "@/lib/audit-log";
@@ -106,16 +106,40 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       },
     });
 
+    const sanitizedTitle = livro.title.replace(/[^a-zA-Z0-9_-]/g, "_");
+    const contentType = livro.format === "PDF" ? "application/pdf" : "application/epub+zip";
+    const contentDisposition = `attachment; filename="${sanitizedTitle}.${livro.format.toLowerCase()}"`;
+
+    // Vercel Blob: redirecionar para URL pública com headers de download
+    if (isRemoteUrl(livro.fileUrl)) {
+      const blobResponse = await fetch(livro.fileUrl);
+      if (!blobResponse.ok) {
+        return NextResponse.json({ erro: "Arquivo não encontrado no servidor" }, { status: 404 });
+      }
+
+      const blobBuffer = await blobResponse.arrayBuffer();
+      return new Response(blobBuffer, {
+        status: 200,
+        headers: {
+          "Content-Type": contentType,
+          "Content-Length": blobBuffer.byteLength.toString(),
+          "Content-Disposition": contentDisposition,
+          "Cache-Control": "private, no-cache, no-store, must-revalidate",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    }
+
+    // Ficheiro local (desenvolvimento)
     const filePath = getBookFilePath(livro.fileUrl);
     const buffer = fs.readFileSync(filePath);
-    const sanitizedTitle = livro.title.replace(/[^a-zA-Z0-9_-]/g, "_");
 
     return new Response(new Uint8Array(buffer), {
       status: 200,
       headers: {
-        "Content-Type": livro.format === "PDF" ? "application/pdf" : "application/epub+zip",
+        "Content-Type": contentType,
         "Content-Length": buffer.length.toString(),
-        "Content-Disposition": `attachment; filename="${sanitizedTitle}.${livro.format.toLowerCase()}"`,
+        "Content-Disposition": contentDisposition,
         "Cache-Control": "private, no-cache, no-store, must-revalidate",
         "X-Content-Type-Options": "nosniff",
       },
