@@ -2,10 +2,10 @@ import { prisma } from "@/lib/prisma";
 import { notFound, redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import dynamic from "next/dynamic";
+import dynamicImport from "next/dynamic";
 import type { Metadata } from "next";
 
-const BookReader = dynamic(
+const BookReader = dynamicImport(
   () => import("@/components/BookReader").then((mod) => mod.BookReader),
   {
     ssr: false,
@@ -22,7 +22,7 @@ const BookReader = dynamic(
   }
 );
 
-export const revalidate = 0;
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,

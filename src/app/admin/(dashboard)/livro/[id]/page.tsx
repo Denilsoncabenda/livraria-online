@@ -5,7 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { AdminBookDetailView } from "@/components/admin/AdminBookDetailView";
 import type { Metadata } from "next";
 
-export const revalidate = 0;
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,

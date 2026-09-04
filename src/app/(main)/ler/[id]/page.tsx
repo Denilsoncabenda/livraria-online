@@ -2,9 +2,11 @@ import { prisma } from "@/lib/prisma";
 import { notFound, redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import dynamic from "next/dynamic";
+import dynamicImport from "next/dynamic";
 
-const BookReader = dynamic(
+export const dynamic = "force-dynamic";
+
+const BookReader = dynamicImport(
   () => import("@/components/BookReader").then((mod) => mod.BookReader),
   {
     ssr: false,
@@ -20,8 +22,6 @@ const BookReader = dynamic(
     ),
   }
 );
-
-export const revalidate = 0; // Dynamic server rendering
 
 export default async function LerLivroPage({
   params,

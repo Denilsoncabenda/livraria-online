@@ -5,7 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { getStoredSettings } from "@/lib/settings";
 import { BookDetailView } from "@/components/BookDetailView";
 
-export const revalidate = 0; // Dynamic server rendering
+export const dynamic = "force-dynamic";
 
 export default async function LivroDetalhePage({
   params,
