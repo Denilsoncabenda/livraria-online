@@ -8,8 +8,12 @@ import { logAudit, extractClientInfo } from "@/lib/audit-log";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const slides = getStoredBanners();
-  return NextResponse.json(slides);
+  try {
+    const slides = await getStoredBanners();
+    return NextResponse.json(slides);
+  } catch (error: any) {
+    return NextResponse.json([], { status: 500 });
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -35,10 +39,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ erro: "Formato inválido" }, { status: 400 });
     }
 
-    saveStoredBanners(body.slides);
+    await saveStoredBanners(body.slides);
 
     // Log de auditoria
-    logAudit({
+    await logAudit({
       timestamp: new Date().toISOString(),
       action: "BANNER_UPDATE",
       userId: adminId,

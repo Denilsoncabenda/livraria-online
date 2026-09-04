@@ -25,7 +25,7 @@ export default async function HomePage({
   searchParams?: { q?: string; view?: string };
 }) {
   const session = await getServerSession(authOptions);
-  const settings = getStoredSettings();
+  const settings = await getStoredSettings();
 
   // Se o catálogo for privado e o visitante não estiver logado, redireciona para login
   if (!session?.user && !settings.catalogPublic) {
@@ -93,7 +93,7 @@ export default async function HomePage({
     pages: livro.pages,
   }));
 
-  const heroSlides = getStoredBanners();
+  const heroSlides = await getStoredBanners();
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">

@@ -25,7 +25,7 @@ export default async function CatalogoPage({
   searchParams?: { q?: string };
 }) {
   const session = await getServerSession(authOptions);
-  const settings = getStoredSettings();
+  const settings = await getStoredSettings();
 
   const userRole = (session?.user as any)?.role;
   if (userRole === "ADMIN") {
@@ -86,7 +86,7 @@ export default async function CatalogoPage({
     pages: livro.pages,
   }));
 
-  const heroSlides = getStoredBanners();
+  const heroSlides = await getStoredBanners();
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">

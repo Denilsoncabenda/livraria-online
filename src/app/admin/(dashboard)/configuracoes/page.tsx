@@ -24,8 +24,8 @@ export default async function AdminConfiguracoesPage() {
     redirect("/biblioteca");
   }
 
-  const heroSlides = getStoredBanners();
-  const settings = getStoredSettings();
+  const heroSlides = await getStoredBanners();
+  const settings = await getStoredSettings();
 
   return (
     <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl w-full mx-auto">

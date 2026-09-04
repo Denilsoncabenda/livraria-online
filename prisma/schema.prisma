@@ -70,3 +70,32 @@ model UserBook {
   @@unique([userId, bookId])
   @@map("user_books")
 }
+
+// Configurações globais do sistema e vitrine/banners (persistência em banco de dados)
+model SystemSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt
+
+  @@map("system_settings")
+}
+
+// Logs de auditoria e segurança do sistema
+model AuditLog {
+  id        String   @id @default(cuid())
+  timestamp DateTime @default(now())
+  action    String
+  userId    String?
+  userEmail String?
+  userName  String?
+  role      String?
+  ip        String?
+  location  String?
+  device    String?  @db.Text
+  userAgent String?  @db.Text
+  targetId  String?
+  details   String?  @db.Text
+
+  @@map("audit_logs")
+}

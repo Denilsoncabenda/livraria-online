@@ -15,7 +15,7 @@ export async function GET() {
       return NextResponse.json({ erro: "Não autorizado" }, { status: 403 });
     }
 
-    const logs = getAuditLogs();
+    const logs = await getAuditLogs();
     return NextResponse.json({ logs });
   } catch (error: any) {
     console.error("Erro ao buscar logs de auditoria:", error);
@@ -41,10 +41,10 @@ export async function DELETE(req: NextRequest) {
     const adminId = (session.user as any).id;
     const adminEmail = (session.user as any).email;
 
-    clearAuditLogs();
+    await clearAuditLogs();
 
     // Regista que os logs foram limpos
-    logAdminAction(
+    await logAdminAction(
       createAuditEntry(adminId, "SETTINGS_UPDATE", {
         adminEmail,
         details: { action: "CLEAR_AUDIT_LOGS", clearedAt: new Date().toISOString() },

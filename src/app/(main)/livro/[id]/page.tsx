@@ -13,7 +13,7 @@ export default async function LivroDetalhePage({
   params: { id: string };
 }) {
   const session = await getServerSession(authOptions);
-  const settings = getStoredSettings();
+  const settings = await getStoredSettings();
 
   const userRole = (session?.user as any)?.role;
   if (userRole === "ADMIN") {

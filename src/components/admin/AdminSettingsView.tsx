@@ -152,16 +152,18 @@ export function AdminSettingsView({ initialSlides, initialSettings }: AdminSetti
         body: JSON.stringify({ slides: heroSlides }),
       });
 
+      const data = await res.json().catch(() => ({}));
+
       if (!res.ok) {
-        throw new Error("Falha ao salvar");
+        throw new Error(data.erro || "Falha ao salvar vitrine");
       }
 
       toast.success("Vitrine atualizada com sucesso!", {
         description: "Os novos banners já estão visíveis na página inicial dos leitores.",
       });
-    } catch (err) {
+    } catch (err: any) {
       toast.error("Erro ao salvar vitrine", {
-        description: "Ocorreu um problema ao persistir os dados dos banners.",
+        description: err.message || "Ocorreu um problema ao persistir os dados dos banners.",
       });
     } finally {
       setSavingBanners(false);
@@ -182,8 +184,10 @@ export function AdminSettingsView({ initialSlides, initialSettings }: AdminSetti
         }),
       });
 
+      const data = await res.json().catch(() => ({}));
+
       if (!res.ok) {
-        throw new Error("Erro ao persistir configurações");
+        throw new Error(data.erro || "Erro ao persistir configurações");
       }
 
       await refreshSettings();
@@ -193,7 +197,7 @@ export function AdminSettingsView({ initialSlides, initialSettings }: AdminSetti
       });
     } catch (err: any) {
       toast.error("Falha ao salvar configurações", {
-        description: err.message,
+        description: err.message || "Não foi possível atualizar as opções.",
       });
     } finally {
       setSavingSettings(false);

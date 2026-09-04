@@ -55,7 +55,7 @@ export function validateOrigin(req: NextRequest): boolean {
 
   const origin = req.headers.get("origin");
   const referer = req.headers.get("referer");
-  const host = req.headers.get("host");
+  const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
 
   // Se não tem origin nem referer (ex: chamadas internas do Next.js), permite
   if (!origin && !referer) {
@@ -73,11 +73,18 @@ export function validateOrigin(req: NextRequest): boolean {
   const originHost = origin ? extractHost(origin) : null;
   const refererHost = referer ? extractHost(referer) : null;
 
-  // 1. Se origin ou referer bater exatamente com o host da requisição
-  if (originHost && originHost === host) return true;
-  if (refererHost && refererHost === host) return true;
+  // 1. Se origin ou referer bater com o host
+  if (host) {
+    if (originHost && (originHost === host || host.startsWith(originHost))) return true;
+    if (refererHost && (refererHost === host || host.startsWith(refererHost))) return true;
+  }
 
-  // 2. Em ambiente local/LAN (IPs privados ou localhost), permite
+  // 2. Em ambiente Vercel (.vercel.app), permite domínios do próprio projeto
+  if (originHost?.endsWith(".vercel.app") || refererHost?.endsWith(".vercel.app")) {
+    return true;
+  }
+
+  // 3. Em ambiente local/LAN (IPs privados ou localhost), permite
   if (
     !host ||
     host.includes("localhost") ||
@@ -98,7 +105,7 @@ export function validateOrigin(req: NextRequest): boolean {
  */
 export function isAllowedReferer(req: NextRequest): boolean {
   const referer = req.headers.get("referer");
-  const host = req.headers.get("host");
+  const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
 
   // Se não houver referer (ex: navegação direta no browser, leitor web carregando blob), permite
   if (!referer || !host) {
@@ -108,6 +115,11 @@ export function isAllowedReferer(req: NextRequest): boolean {
   try {
     const refererHost = new URL(referer).host;
     if (refererHost === host) return true;
+
+    // Permite domínios vercel
+    if (refererHost.endsWith(".vercel.app") || host.endsWith(".vercel.app")) {
+      return true;
+    }
 
     // Em ambiente local ou rede privada, permite
     if (
@@ -137,7 +149,8 @@ export function getSafeErrorMessage(error: any, defaultMessage = "Ocorreu um err
     return error?.message || defaultMessage;
   }
 
-  if (error?.isOperational && error?.message) {
+  // Se a mensagem for explícita e não expuser stack traces ou senhas
+  if (error?.message && typeof error.message === "string" && !error.message.includes("at ") && !error.message.includes("mysql://")) {
     return error.message;
   }
 

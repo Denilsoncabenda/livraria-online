@@ -16,8 +16,12 @@ const settingsSchema = z.object({
 });
 
 export async function GET() {
-  const settings = getStoredSettings();
-  return NextResponse.json(settings);
+  try {
+    const settings = await getStoredSettings();
+    return NextResponse.json(settings);
+  } catch (error: any) {
+    return NextResponse.json({ erro: "Erro ao buscar configurações" }, { status: 500 });
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -44,7 +48,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ erro: result.error.errors[0].message }, { status: 400 });
     }
 
-    const current = getStoredSettings();
+    const current = await getStoredSettings();
     const data = result.data;
 
     const updated: PlatformSettings = {
@@ -53,10 +57,10 @@ export async function POST(req: NextRequest) {
       catalogPublic: data.catalogPublic !== undefined ? data.catalogPublic : current.catalogPublic,
     };
 
-    saveStoredSettings(updated);
+    await saveStoredSettings(updated);
 
     // Log de auditoria
-    logAudit({
+    await logAudit({
       timestamp: new Date().toISOString(),
       action: "SETTINGS_UPDATE",
       userId: adminId,
