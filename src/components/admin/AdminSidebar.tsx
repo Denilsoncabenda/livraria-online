@@ -14,6 +14,8 @@ import {
   Menu,
   X,
   Library,
+  Users,
+  Receipt,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
@@ -46,6 +48,18 @@ const NAV_ITEMS = [
     href: "/admin/analytics",
     label: "Estatísticas",
     icon: <BarChart3 className="h-5 w-5 shrink-0" />,
+    exact: false,
+  },
+  {
+    href: "/admin/utilizadores",
+    label: "Utilizadores",
+    icon: <Users className="h-5 w-5 shrink-0" />,
+    exact: false,
+  },
+  {
+    href: "/admin/pedidos",
+    label: "Pedidos e Vendas",
+    icon: <Receipt className="h-5 w-5 shrink-0" />,
     exact: false,
   },
   {

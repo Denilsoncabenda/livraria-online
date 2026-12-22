@@ -27,7 +27,10 @@ export default async function AdminBibliotecaPage() {
   const userId = (session.user as any).id;
 
   const userBooks = await prisma.userBook.findMany({
-    where: { userId },
+    where: {
+      userId,
+      OR: [{ saved: true }, { purchased: true }],
+    },
     include: {
       book: true,
     },

@@ -1,8 +1,47 @@
 
 import { PrismaClient } from "@prisma/client";
-import bcrypt from "bcryptjs";
 import fs from "fs";
 import path from "path";
+
+/**
+ * Carrega variáveis de ambiente do `.env` local sem sobrescrever variáveis já definidas
+ * (permite execução tanto via `npx prisma db seed` quanto via `npm run seed`).
+ */
+function loadLocalEnv(): void {
+  const envPath = path.resolve(process.cwd(), ".env");
+  if (!fs.existsSync(envPath)) {
+    return;
+  }
+
+  const content = fs.readFileSync(envPath, "utf-8");
+  for (const line of content.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) {
+      continue;
+    }
+
+    const eqIndex = trimmed.indexOf("=");
+    if (eqIndex === -1) {
+      continue;
+    }
+
+    const key = trimmed.slice(0, eqIndex).trim();
+    let value = trimmed.slice(eqIndex + 1).trim();
+
+    if (
+      (value.startsWith("\"") && value.endsWith("\"")) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+
+    if (key && !(key in process.env)) {
+      process.env[key] = value;
+    }
+  }
+}
+
+loadLocalEnv();
 
 const prisma = new PrismaClient();
 
@@ -33,11 +72,14 @@ function generateValidPdf(title: string, author: string, pageCount: number): Buf
   // Obj 1: Catalog
   addObj(`<< /Type /Catalog /Pages 2 0 R >>`);
 
-  // Obj 2: Pages root (placeholder)
+  // Obj 2: Pages root (placeholder reservado para manter os IDs dos objectos alinhados)
+  addObj("");
   const pageObjectIds: number[] = [];
 
   // Obj 3: Font Helvetica
-  const fontObjId = addObj(`<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>`);
+  const fontObjId = addObj(
+    `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>`
+  );
 
   for (let i = 1; i <= pageCount; i++) {
     const isCover = i === 1;
@@ -182,9 +224,17 @@ async function main() {
   ];
 
   for (const b of sampleBooks) {
-    const pdfBuffer = generateValidPdf(b.title, b.author, b.pages);
-    fs.writeFileSync(path.join(storagePath, b.fileName), pdfBuffer);
+    const pdfPath = path.join(storagePath, b.fileName);
+    if (fs.existsSync(pdfPath)) {
+      console.log(` 📄 PDF existente preservado (não sobrescrito): "${b.fileName}"`);
+    } else {
+      const pdfBuffer = generateValidPdf(b.title, b.author, b.pages);
+      fs.writeFileSync(pdfPath, pdfBuffer);
+      console.log(` 📄 PDF de demonstração criado: "${b.fileName}"`);
+    }
 
+    // Limitação conhecida: `Book.title` não possui @unique no schema.prisma;
+    // execuções concorrentes ou títulos renomeados manualmente podem gerar duplicados.
     const existing = await prisma.book.findFirst({
       where: { title: b.title },
     });
@@ -217,15 +267,16 @@ async function main() {
       });
     }
 
-    console.log(` 📚 PDF e registro atualizados: "${b.title}"`);
+    console.log(` 📚 Registro sincronizado: "${b.title}"`);
   }
 
-  console.log("✅ Atualização dos PDFs concluída com sucesso!");
+  console.log("✅ Seed dos livros de demonstração concluído com sucesso!");
 }
 
 main()
   .catch((e) => {
-    console.error("❌ Erro:", e);
+    console.error("❌ Erro ao executar seed:", e);
+    process.exitCode = 1;
   })
   .finally(async () => {
     await prisma.$disconnect();

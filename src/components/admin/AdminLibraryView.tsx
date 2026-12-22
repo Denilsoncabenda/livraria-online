@@ -48,10 +48,10 @@ export function AdminLibraryView({ initialItems }: AdminLibraryViewProps) {
     if (!confirm(`Remover "${bookTitle}" da sua biblioteca pessoal?`)) return;
 
     try {
-      const res = await fetch(`/api/biblioteca`, {
-        method: "DELETE",
+      const res = await fetch("/api/biblioteca", {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookId }),
+        body: JSON.stringify({ bookId, action: "remove" }),
       });
 
       if (!res.ok) throw new Error("Erro ao remover da biblioteca");

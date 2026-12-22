@@ -76,11 +76,13 @@ export function BookDetailView({
   const [purchased, setPurchased] = useState(isPurchasedInitial);
   const [saving, setSaving] = useState(false);
 
-  // Modal de Compra Simulado
+  // Modal de Compra / Pedido
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
   const [buying, setBuying] = useState(false);
-  const [purchaseStatus, setPurchaseStatus] = useState<"idle" | "success" | "error">("idle");
+  const [purchaseStatus, setPurchaseStatus] = useState<"idle" | "success" | "pending" | "error">("idle");
+  const [createdOrderNumber, setCreatedOrderNumber] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
+  const [idempotencyKey, setIdempotencyKey] = useState<string>(() => `ord-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
 
   const user = session?.user as any;
   const isAdmin = user?.role === "ADMIN";
@@ -124,11 +126,11 @@ export function BookDetailView({
     }
   };
 
-  // Processar Compra
+  // Processar Pedido / Aquisição
   const handleConfirmPurchase = async () => {
     if (!session) {
-      toast.error("Faça login para continuar", {
-        description: "Você precisa de uma conta para adquirir livros.",
+      toast.error("Autenticação necessária", {
+        description: "Precisa de iniciar sessão para adquirir livros.",
       });
       router.push(`/login?callbackUrl=/livro/${book.id}`);
       return;
@@ -136,30 +138,43 @@ export function BookDetailView({
 
     setBuying(true);
     setPurchaseStatus("idle");
+    setErrorMessage("");
     try {
-      const res = await fetch("/api/comprar", {
+      const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookId: book.id }),
+        body: JSON.stringify({
+          bookIds: [book.id],
+          paymentMethod: "MANUAL_TRANSFER",
+          idempotencyKey,
+        }),
       });
 
       const data = await res.json();
       if (res.ok) {
-        setPurchased(true);
-        setSaved(true);
-        setPurchaseStatus("success");
-        router.refresh();
-        setTimeout(() => {
-          setCheckoutModalOpen(false);
-        }, 1200);
-        toast.success("Compra confirmada com sucesso!");
+        const order = data.order;
+        setCreatedOrderNumber(order?.orderNumber || null);
+        const isPaid = order?.paymentStatus === "PAID" && order?.status === "COMPLETED";
+
+        if (isPaid) {
+          setPurchased(true);
+          setSaved(true);
+          setPurchaseStatus("success");
+          router.refresh();
+          toast.success("Aquisição concluída com sucesso!");
+        } else {
+          setPurchaseStatus("pending");
+          toast.info("Pedido criado com pagamento pendente", {
+            description: `Pedido ${order?.orderNumber || ""} aguarda confirmação do pagamento.`,
+          });
+        }
       } else {
         setPurchaseStatus("error");
-        setErrorMessage(data.erro || "Falha ao processar compra.");
+        setErrorMessage(data.erro || "Não foi possível registar o pedido.");
       }
     } catch {
       setPurchaseStatus("error");
-      setErrorMessage("Erro ao conectar com o servidor.");
+      setErrorMessage("Erro ao ligar ao servidor.");
     } finally {
       setBuying(false);
     }
@@ -461,9 +476,33 @@ export function BookDetailView({
           {purchaseStatus === "success" && (
             <Alert className="border-accent/40 bg-accent/10">
               <CheckCircle2 className="h-4 w-4 text-accent" />
-              <AlertTitle className="font-sans font-semibold">Compra concluída com sucesso!</AlertTitle>
+              <AlertTitle className="font-sans font-semibold">Aquisição concluída com sucesso!</AlertTitle>
               <AlertDescription className="font-sans text-xs">
-                O seu livro já está disponível para leitura e download.
+                {createdOrderNumber ? `Pedido ${createdOrderNumber}: ` : ""}
+                O livro já está disponível na sua biblioteca para leitura e transferência.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {purchaseStatus === "pending" && (
+            <Alert className="border-amber-500/40 bg-amber-500/10">
+              <AlertTitle className="font-sans font-semibold text-amber-700 dark:text-amber-400">
+                Pedido registado — Pagamento Pendente
+              </AlertTitle>
+              <AlertDescription className="font-sans text-xs space-y-2">
+                <p>
+                  O pedido <strong className="font-mono">{createdOrderNumber}</strong> foi criado no valor de{" "}
+                  <strong>{formatCurrency(book.price, settings.currencySymbol)}</strong>.
+                </p>
+                <p>
+                  O livro ficará disponível na sua biblioteca assim que o pagamento for confirmado pela administração.
+                </p>
+                <Link
+                  href="/pedidos"
+                  className="inline-block font-semibold text-primary underline underline-offset-2"
+                >
+                  Consultar os meus pedidos
+                </Link>
               </AlertDescription>
             </Alert>
           )}
@@ -507,19 +546,30 @@ export function BookDetailView({
           <DialogFooter className="gap-2 sm:gap-0 font-sans">
             <Button
               variant="outline"
-              onClick={() => setCheckoutModalOpen(false)}
+              onClick={() => {
+                setCheckoutModalOpen(false);
+                if (purchaseStatus === "pending" || purchaseStatus === "success") {
+                  setIdempotencyKey(`ord-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+                }
+              }}
               disabled={buying}
             >
-              Cancelar
+              {purchaseStatus === "pending" || purchaseStatus === "success" ? "Fechar" : "Cancelar"}
             </Button>
-            <Button
-              onClick={handleConfirmPurchase}
-              disabled={buying || purchaseStatus === "success"}
-              className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
-            >
-              <CreditCard className="h-4 w-4" />
-              {buying ? "Processando..." : `Confirmar Pagamento (${formatCurrency(book.price, settings.currencySymbol)})`}
-            </Button>
+            {purchaseStatus !== "pending" && purchaseStatus !== "success" && (
+              <Button
+                onClick={handleConfirmPurchase}
+                disabled={buying}
+                className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
+              >
+                <CreditCard className="h-4 w-4" />
+                {buying
+                  ? "A registar pedido..."
+                  : isFree
+                  ? "Adquirir Gratuitamente"
+                  : `Criar Pedido (${formatCurrency(book.price, settings.currencySymbol)})`}
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

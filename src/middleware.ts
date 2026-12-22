@@ -9,8 +9,9 @@ export async function middleware(req: NextRequest) {
   });
 
   const { pathname } = req.nextUrl;
-  const role = token?.role as string | undefined;
-  const isAuthenticated = Boolean(token);
+  const isActiveAccount = token?.isActive !== false;
+  const role = isActiveAccount ? (token?.role as string | undefined) : undefined;
+  const isAuthenticated = Boolean(token) && isActiveAccount;
   const isAdmin = role === "ADMIN";
   const isReader = role === "USER";
 

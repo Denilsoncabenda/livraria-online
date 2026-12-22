@@ -41,23 +41,31 @@ export default async function AdminLivroDetalhePage({
 
   const userId = (session.user as any).id;
 
-  const [livro, userBook, savedCount, purchaseCount, relatedBooks] = await Promise.all([
-    prisma.book.findUnique({ where: { id: params.id } }),
-    prisma.userBook.findUnique({
-      where: { userId_bookId: { userId, bookId: params.id } },
-    }),
-    prisma.userBook.count({ where: { bookId: params.id, saved: true, user: { role: "USER" } } }),
-    prisma.userBook.count({ where: { bookId: params.id, purchased: true, user: { role: "USER" } } }),
-    prisma.book.findMany({
-      where: { id: { not: params.id } },
-      take: 4,
-      orderBy: { createdAt: "desc" },
-    }),
-  ]);
+  const livro = await prisma.book.findUnique({ where: { id: params.id } });
 
   if (!livro) {
     return notFound();
   }
+
+  const normalizedCategory = livro.category?.trim() || "";
+
+  const [userBook, savedCount, purchaseCount, relatedBooks] = await Promise.all([
+    prisma.userBook.findUnique({
+      where: { userId_bookId: { userId, bookId: livro.id } },
+    }),
+    prisma.userBook.count({ where: { bookId: livro.id, saved: true, user: { role: "USER" } } }),
+    prisma.userBook.count({ where: { bookId: livro.id, purchased: true, user: { role: "USER" } } }),
+    normalizedCategory
+      ? prisma.book.findMany({
+          where: {
+            category: normalizedCategory,
+            id: { not: livro.id },
+          },
+          take: 4,
+          orderBy: { createdAt: "desc" },
+        })
+      : Promise.resolve([]),
+  ]);
 
   const serializedBook = {
     id: livro.id,

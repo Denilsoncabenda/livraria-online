@@ -67,19 +67,19 @@ export function AdminBookDetailView({
     setSavingAction(true);
     try {
       if (isSaved) {
-        const res = await fetch(`/api/biblioteca`, {
-          method: "DELETE",
+        const res = await fetch("/api/biblioteca", {
+          method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ bookId: book.id }),
+          body: JSON.stringify({ bookId: book.id, action: "remove" }),
         });
         if (!res.ok) throw new Error("Erro ao remover");
         setIsSaved(false);
         toast.success("Livro removido da sua biblioteca.");
       } else {
-        const res = await fetch(`/api/biblioteca`, {
+        const res = await fetch("/api/biblioteca", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ bookId: book.id }),
+          body: JSON.stringify({ bookId: book.id, action: "save" }),
         });
         if (!res.ok) throw new Error("Erro ao salvar");
         setIsSaved(true);

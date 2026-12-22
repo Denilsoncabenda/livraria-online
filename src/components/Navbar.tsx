@@ -7,6 +7,7 @@ import { useState } from "react";
 import {
   BookOpen,
   Library,
+  Receipt,
   LogOut,
   ShieldCheck,
   Menu,
@@ -97,20 +98,36 @@ export function Navbar() {
           </Link>
 
           {session && (
-            <Link href="/biblioteca">
-              <button
-                className={`
-                  flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium font-sans transition-colors
-                  ${pathname === "/biblioteca"
-                    ? "bg-[hsl(var(--accent)/0.20)] text-[hsl(var(--accent))] font-semibold"
-                    : "text-[hsl(var(--header-text)/0.80)] hover:bg-[hsl(var(--header-text)/0.08)] hover:text-[hsl(var(--header-text))]"
-                  }
-                `}
-              >
-                <Library className="h-4 w-4" />
-                Minha Biblioteca
-              </button>
-            </Link>
+            <>
+              <Link href="/biblioteca">
+                <button
+                  className={`
+                    flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium font-sans transition-colors
+                    ${pathname === "/biblioteca"
+                      ? "bg-[hsl(var(--accent)/0.20)] text-[hsl(var(--accent))] font-semibold"
+                      : "text-[hsl(var(--header-text)/0.80)] hover:bg-[hsl(var(--header-text)/0.08)] hover:text-[hsl(var(--header-text))]"
+                    }
+                  `}
+                >
+                  <Library className="h-4 w-4" />
+                  Minha Biblioteca
+                </button>
+              </Link>
+              <Link href="/pedidos">
+                <button
+                  className={`
+                    flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium font-sans transition-colors
+                    ${pathname === "/pedidos"
+                      ? "bg-[hsl(var(--accent)/0.20)] text-[hsl(var(--accent))] font-semibold"
+                      : "text-[hsl(var(--header-text)/0.80)] hover:bg-[hsl(var(--header-text)/0.08)] hover:text-[hsl(var(--header-text))]"
+                    }
+                  `}
+                >
+                  <Receipt className="h-4 w-4" />
+                  Meus Pedidos
+                </button>
+              </Link>
+            </>
           )}
         </nav>
 

@@ -1,24 +1,24 @@
 # Livraria Online
 
-Sistema de venda/biblioteca de livros: catálogo, leitura online, biblioteca pessoal e download.
+Sistema de venda/biblioteca de livros: catalogo, leitura online, biblioteca pessoal e download.
 
 ## Stack
 
 - **Frontend + Backend:** Next.js 14 (App Router), rotas de API em `src/app/api`
 - **Banco de dados:** MySQL
 - **ORM:** Prisma
-- **Autenticação:** NextAuth.js (login por email/senha)
-- **Leitura de livros:** react-pdf (PDF) — adapte para epub.js se usar EPUB
+- **Autenticacao:** NextAuth.js (login por email/senha)
+- **Leitura de livros:** react-pdf (PDF); adapte para epub.js se usar EPUB
 
-## Como começar
+## Como comecar
 
-1. Instalar dependências:
+1. Instalar dependencias:
    ```bash
    npm install
    ```
 
 2. Configurar o banco de dados:
-   - Crie um banco MySQL (ex: `livraria_online`)
+   - Crie um banco MySQL, por exemplo `livraria_online`
    - Copie `.env.example` para `.env` e ajuste `DATABASE_URL`
 
 3. Rodar as migrations:
@@ -33,32 +33,40 @@ Sistema de venda/biblioteca de livros: catálogo, leitura online, biblioteca pes
 
 ## Estrutura de pastas
 
-```
+```text
 src/
   app/
-    (auth)/          -> páginas de login e registro
-    (main)/           -> páginas públicas: catálogo, biblioteca, leitor
-    api/              -> rotas de backend (livros, biblioteca, download, upload, auth)
-  components/         -> componentes React reutilizáveis
-  lib/                -> prisma client, auth config, storage helper
-  types/              -> tipos TypeScript compartilhados
+    (auth)/          -> paginas de login e registro
+    (main)/          -> paginas publicas: catalogo, biblioteca, leitor
+    api/             -> rotas de backend (livros, biblioteca, download, upload, auth)
+  components/        -> componentes React reutilizaveis
+  lib/               -> prisma client, auth config, storage helper
+  types/             -> tipos TypeScript compartilhados
 prisma/
-  schema.prisma       -> modelos do banco (User, Book, UserBook)
+  schema.prisma      -> modelos do banco (User, Book, UserBook)
 storage/
-  books/              -> arquivos reais dos livros (NÃO fica em /public, acesso só via API)
+  books/             -> arquivos locais dos livros em desenvolvimento
 ```
 
 ## Fluxo de leitura/download
 
-- Os arquivos dos livros ficam fora da pasta `public/`, numa pasta privada (`storage/books`).
-- A rota `/api/download/[id]` verifica se o usuário está logado e comprou o livro antes de liberar o arquivo.
-- A leitura online (`/ler/[id]`) deve usar streaming/renderização no navegador (react-pdf), sem expor o link direto do arquivo.
+- Em desenvolvimento, os arquivos dos livros ficam fora da pasta `public/`, em `storage/books`.
+- Em producao na Vercel, os livros e capas devem ser gravados no Vercel Blob.
+- A rota `/api/download/[id]` verifica se o usuario esta logado e comprou o livro antes de liberar o arquivo.
+- A leitura online (`/ler/[id]`) usa a API de stream para nao expor diretamente um arquivo local.
 
-## Próximos passos sugeridos
+## Deploy na Vercel
 
-- [ ] Implementar páginas de login/registro (`(auth)/login`, `(auth)/register`)
+- A Vercel nao permite gravar arquivos persistentes dentro de `/var/task`; esse filesystem e somente leitura.
+- Para upload de livros e capas em producao, crie/conecte um Blob Store no dashboard da Vercel em `Storage -> Blob -> Connect Project`.
+- Confirme que a variavel `BLOB_READ_WRITE_TOKEN` foi adicionada nas variaveis de ambiente do projeto e faca um novo deploy.
+- Sem `BLOB_READ_WRITE_TOKEN`, o upload em producao retorna um erro de configuracao em vez de tentar gravar em `storage/books`.
+
+## Proximos passos sugeridos
+
+- [ ] Implementar paginas de login/registro (`(auth)/login`, `(auth)/register`)
 - [ ] Implementar `BookReader.tsx` com react-pdf
-- [ ] Implementar página de biblioteca pessoal (`(main)/biblioteca`)
+- [ ] Implementar pagina de biblioteca pessoal (`(main)/biblioteca`)
 - [ ] Adicionar checkout/pagamento (Stripe, Mercado Pago, etc.) para liberar `purchased: true`
-- [ ] Proteger rotas de admin (upload, criação de livro) por `role`
-- [ ] Migrar storage local para S3/Cloudflare R2 quando for para produção
+- [ ] Proteger rotas de admin (upload, criacao de livro) por `role`
+- [x] Usar Vercel Blob para storage persistente em producao

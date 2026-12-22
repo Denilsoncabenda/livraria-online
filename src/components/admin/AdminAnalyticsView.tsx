@@ -47,6 +47,11 @@ interface AdminAnalyticsViewProps {
   totalPurchases: number;
   totalSaved: number;
   totalRevenue: number;
+  pendingOrdersCount?: number;
+  pendingAmount?: number;
+  cancelledOrRefundedCount?: number;
+  cancelledOrRefundedAmount?: number;
+  legacyAcquisitionsCount?: number;
   topPurchased: TopBook[];
   topSaved: TopBook[];
   categoryData: CategoryData[];
@@ -173,6 +178,11 @@ export function AdminAnalyticsView({
   totalPurchases,
   totalSaved,
   totalRevenue,
+  pendingOrdersCount = 0,
+  pendingAmount = 0,
+  cancelledOrRefundedCount = 0,
+  cancelledOrRefundedAmount = 0,
+  legacyAcquisitionsCount = 0,
   topPurchased,
   topSaved,
   categoryData,
@@ -194,10 +204,23 @@ export function AdminAnalyticsView({
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
         <StatCard
           icon={<DollarSign className="h-5 w-5 text-accent" />}
-          label="Receita Total Estimada"
+          label="Receita Confirmada"
           value={formatCurrency(totalRevenue, settings.currencySymbol)}
-          sub="Soma de todas as compras"
+          sub="Pedidos pagos e concluídos (preço histórico)"
           accent
+        />
+        <StatCard
+          icon={<ShoppingBag className="h-5 w-5 text-accent" />}
+          label="Pedidos Concluídos"
+          value={String(totalPurchases)}
+          sub={`${pendingOrdersCount} pendente(s) (${formatCurrency(pendingAmount, settings.currencySymbol)})`}
+          accent
+        />
+        <StatCard
+          icon={<Clock className="h-5 w-5 text-muted-foreground" />}
+          label="Cancelados / Reembolsados"
+          value={String(cancelledOrRefundedCount)}
+          sub={`Total não facturado: ${formatCurrency(cancelledOrRefundedAmount, settings.currencySymbol)}`}
         />
         <StatCard
           icon={<BookOpen className="h-5 w-5 text-primary" />}
@@ -209,30 +232,13 @@ export function AdminAnalyticsView({
           icon={<Users className="h-5 w-5 text-primary" />}
           label="Leitores Cadastrados"
           value={String(totalUsers)}
-          sub="Contas de utilizadores"
-        />
-        <StatCard
-          icon={<ShoppingBag className="h-5 w-5 text-accent" />}
-          label="Total de Compras"
-          value={String(totalPurchases)}
-          sub="Aquisições concluídas"
-          accent
+          sub={`${legacyAcquisitionsCount} posse(s) na biblioteca`}
         />
         <StatCard
           icon={<Bookmark className="h-5 w-5 text-primary" />}
           label="Livros Salvos"
           value={String(totalSaved)}
-          sub="Adicionados a bibliotecas"
-        />
-        <StatCard
-          icon={<TrendingUp className="h-5 w-5 text-accent" />}
-          label="Taxa de Conversão"
-          value={
-            totalUsers > 0
-              ? `${Math.round((totalPurchases / totalUsers) * 100)}%`
-              : "—"
-          }
-          sub="Compras por utilizador"
+          sub="Guardados para leitura futura"
         />
       </div>
 

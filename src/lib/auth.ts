@@ -92,6 +92,23 @@ export const authOptions: NextAuthOptions = {
           return null;
         }
 
+        if (!user.isActive) {
+          logAudit({
+            timestamp: new Date().toISOString(),
+            action: "AUTH_LOGIN_FAILED",
+            userId: user.id,
+            userEmail: user.email,
+            userName: user.name,
+            role: user.role as any,
+            ip: clientInfo.ip,
+            device: clientInfo.device,
+            location: clientInfo.location,
+            userAgent: clientInfo.userAgent,
+            details: { reason: "Conta desativada pelo administrador" },
+          });
+          throw new Error("Conta desativada. Contacte o administrador.");
+        }
+
         const senhaValida = await bcrypt.compare(credentials.password, user.password);
         if (!senhaValida) {
           logAudit({
@@ -125,7 +142,13 @@ export const authOptions: NextAuthOptions = {
           details: { method: "Credenciais (E-mail + Senha)" },
         });
 
-        return { id: user.id, name: user.name, email: user.email, role: user.role };
+        return {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          isActive: user.isActive,
+        };
       },
     }),
   ],
@@ -179,6 +202,20 @@ export const authOptions: NextAuthOptions = {
             details: { method: "Google OAuth (Novo registo de Leitor)" },
           });
         } else {
+          // Se a conta existir mas estiver desativada, bloqueia autenticação Google
+          if (!dbUser.isActive) {
+            logAudit({
+              timestamp: new Date().toISOString(),
+              action: "AUTH_LOGIN_FAILED",
+              userId: dbUser.id,
+              userEmail: dbUser.email,
+              userName: dbUser.name,
+              role: dbUser.role as any,
+              details: { reason: "Conta desativada tentou autenticar via Google OAuth" },
+            });
+            return "/login?error=AccountDisabled";
+          }
+
           // Se for ADMIN tentando usar login Google de leitores, bloqueia
           if (dbUser.role === "ADMIN") {
             logAudit({
@@ -206,6 +243,7 @@ export const authOptions: NextAuthOptions = {
 
         user.id = dbUser.id;
         (user as any).role = dbUser.role;
+        (user as any).isActive = dbUser.isActive;
         return true;
       }
       return true;
@@ -214,22 +252,40 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.id = user.id;
         token.role = (user as any).role;
+        token.isActive = (user as any).isActive ?? true;
       }
-      if ((!token.role || !token.id) && token.email) {
+
+      // Sincroniza papel e estado ativo com a BD para invalidar sessões de contas desativadas
+      if (token.id || token.email) {
         const dbUser = await prisma.user.findUnique({
-          where: { email: token.email.toLowerCase().trim() },
+          where: token.id
+            ? { id: String(token.id) }
+            : { email: String(token.email).toLowerCase().trim() },
+          select: { id: true, role: true, isActive: true },
         });
-        if (dbUser) {
+
+        if (!dbUser || !dbUser.isActive) {
+          token.isActive = false;
+          if (!dbUser) {
+            delete token.role;
+          }
+        } else {
           token.id = dbUser.id;
           token.role = dbUser.role;
+          token.isActive = true;
         }
       }
+
       return token;
     },
     async session({ session, token }) {
+      if (!token?.id || token.isActive === false) {
+        return null as any;
+      }
       if (session.user) {
         (session.user as any).id = token.id;
         (session.user as any).role = token.role;
+        (session.user as any).isActive = true;
       }
       return session;
     },

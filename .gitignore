@@ -1,5 +1,9 @@
 node_modules/
 .next/
 .env
+.env.*
+!.env.example
+*.env.backup
 storage/books/*
 !storage/books/.gitkeep
+env.txt

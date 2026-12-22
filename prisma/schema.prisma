@@ -20,16 +20,33 @@ enum BookFormat {
   EPUB
 }
 
+enum OrderStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
 model User {
   id        String     @id @default(cuid())
   name      String
   email     String     @unique
   password  String
   role      Role       @default(USER)
+  isActive  Boolean    @default(true)
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
 
   library   UserBook[]
+  orders    Order[]
 
   @@map("users")
 }
@@ -49,6 +66,7 @@ model Book {
   updatedAt   DateTime   @updatedAt
 
   savedBy     UserBook[]
+  orderItems  OrderItem[]
 
   @@map("books")
 }
@@ -98,4 +116,67 @@ model AuditLog {
   details   String?  @db.Text
 
   @@map("audit_logs")
+}
+
+// Pedidos de compra (histórico comercial imutável e estado de pagamento)
+model Order {
+  id               String               @id @default(cuid())
+  orderNumber      String               @unique
+  userId           String
+  status           OrderStatus          @default(PENDING)
+  paymentStatus    PaymentStatus        @default(PENDING)
+  paymentMethod    String?
+  paymentReference String?              @unique
+  idempotencyKey   String?
+  totalAmount      Decimal              @db.Decimal(10, 2)
+  currency         String               @default("Kz")
+  notes            String?              @db.Text
+  paidAt           DateTime?
+  completedAt      DateTime?
+  cancelledAt      DateTime?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  user             User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items            OrderItem[]
+  statusHistory    OrderStatusHistory[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@index([status, paymentStatus])
+  @@map("orders")
+}
+
+// Itens individuais de cada pedido com snapshot de título e preço no acto da compra
+model OrderItem {
+  id        String   @id @default(cuid())
+  orderId   String
+  bookId    String
+  bookTitle String
+  unitPrice Decimal  @db.Decimal(10, 2)
+  createdAt DateTime @default(now())
+
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, bookId])
+  @@map("order_items")
+}
+
+// Histórico cronológico das transições de estado do pedido e do pagamento
+model OrderStatusHistory {
+  id                    String         @id @default(cuid())
+  orderId               String
+  previousOrderStatus   OrderStatus?
+  newOrderStatus        OrderStatus
+  previousPaymentStatus PaymentStatus?
+  newPaymentStatus      PaymentStatus
+  changedById           String?
+  reason                String?        @db.Text
+  createdAt             DateTime       @default(now())
+
+  order                 Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+  @@map("order_status_history")
 }

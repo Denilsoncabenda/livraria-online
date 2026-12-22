@@ -28,6 +28,12 @@ import {
   ShoppingBag,
   BookOpen,
   UserPlus,
+  UserCheck,
+  UserCog,
+  Receipt,
+  CheckCircle,
+  XCircle,
+  RotateCcw,
   Copy,
   Check,
   MapPin,
@@ -146,6 +152,55 @@ const ACTION_CONFIG: Record<
     color: "text-red-600 bg-red-500/10 border-red-500/20",
     badgeVariant: "destructive",
     icon: <Trash2 className="h-4 w-4 text-red-600" />,
+    category: "ADMIN",
+  },
+  USER_STATUS_UPDATE: {
+    label: "Estado de Utilizador",
+    color: "text-amber-600 bg-amber-500/10 border-amber-500/20",
+    badgeVariant: "outline",
+    icon: <UserCheck className="h-4 w-4 text-amber-600" />,
+    category: "ADMIN",
+  },
+  USER_ROLE_UPDATE: {
+    label: "Papel de Utilizador",
+    color: "text-indigo-600 bg-indigo-500/10 border-indigo-500/20",
+    badgeVariant: "default",
+    icon: <UserCog className="h-4 w-4 text-indigo-600" />,
+    category: "ADMIN",
+  },
+  ORDER_CREATE: {
+    label: "Pedido Criado",
+    color: "text-blue-600 bg-blue-500/10 border-blue-500/20",
+    badgeVariant: "secondary",
+    icon: <Receipt className="h-4 w-4 text-blue-600" />,
+    category: "BOOKS",
+  },
+  ORDER_PAYMENT_CONFIRMED: {
+    label: "Pagamento Confirmado",
+    color: "text-emerald-600 bg-emerald-500/10 border-emerald-500/20",
+    badgeVariant: "default",
+    icon: <CheckCircle className="h-4 w-4 text-emerald-600" />,
+    category: "ADMIN",
+  },
+  ORDER_PAYMENT_REJECTED: {
+    label: "Pagamento Recusado",
+    color: "text-red-600 bg-red-500/10 border-red-500/20",
+    badgeVariant: "destructive",
+    icon: <XCircle className="h-4 w-4 text-red-600" />,
+    category: "ADMIN",
+  },
+  ORDER_CANCELLED: {
+    label: "Pedido Cancelado",
+    color: "text-orange-600 bg-orange-500/10 border-orange-500/20",
+    badgeVariant: "outline",
+    icon: <XCircle className="h-4 w-4 text-orange-600" />,
+    category: "ADMIN",
+  },
+  ORDER_REFUNDED: {
+    label: "Pedido Reembolsado",
+    color: "text-purple-600 bg-purple-500/10 border-purple-500/20",
+    badgeVariant: "outline",
+    icon: <RotateCcw className="h-4 w-4 text-purple-600" />,
     category: "ADMIN",
   },
 };
@@ -413,6 +468,7 @@ export function AdminAuditView() {
             <option value="AUTH_LOGIN_FAILED">Falha de Login</option>
             <option value="AUTH_LOGOUT">Logout</option>
             <option value="AUTH_REGISTER">Registo de Conta</option>
+            <option value="ADMIN_REGISTER">Registo de Admin</option>
             <option value="BOOK_READ_START">Leitura de Livro</option>
             <option value="BOOK_PURCHASE">Compra de Livro</option>
             <option value="BOOK_DOWNLOAD">Download de Livro</option>
@@ -420,6 +476,16 @@ export function AdminAuditView() {
             <option value="BOOK_UPDATE">Edição de Livro (Admin)</option>
             <option value="BOOK_DELETE">Exclusão de Livro (Admin)</option>
             <option value="SETTINGS_UPDATE">Configurações (Admin)</option>
+            <option value="BANNER_UPDATE">Banners da Vitrine (Admin)</option>
+            <option value="LIBRARY_REMOVE_USER_BOOK">Remoção de Biblioteca (Admin)</option>
+            <option value="USER_STATUS_UPDATE">Estado de Utilizador (Admin)</option>
+            <option value="USER_ROLE_UPDATE">Papel de Utilizador (Admin)</option>
+            <option value="ORDER_CREATE">Pedido Criado</option>
+            <option value="ORDER_PAYMENT_CONFIRMED">Pagamento Confirmado (Admin)</option>
+            <option value="ORDER_PAYMENT_REJECTED">Pagamento Recusado (Admin)</option>
+            <option value="ORDER_CANCELLED">Pedido Cancelado (Admin)</option>
+            <option value="ORDER_REFUNDED">Pedido Reembolsado (Admin)</option>
+            <option value="AUDIT_LOGS_CLEARED">Logs Limpos (Admin)</option>
           </select>
         </div>
       </div>
@@ -605,6 +671,19 @@ export function AdminAuditView() {
                             else if (key === "accountType") label = "Tipo de Conta";
                             else if (key === "event") label = "Evento";
                             else if (key === "totalSlides") label = "Total de Banners";
+                            else if (key === "targetUserName") label = "Utilizador Afetado";
+                            else if (key === "targetUserEmail") label = "Email Afetado";
+                            else if (key === "previousStatus") label = "Estado Anterior";
+                            else if (key === "newStatus") label = "Novo Estado";
+                            else if (key === "previousRole") label = "Papel Anterior";
+                            else if (key === "newRole") label = "Novo Papel";
+                            else if (key === "orderNumber") label = "Nº Pedido";
+                            else if (key === "totalAmount") label = "Valor Total";
+                            else if (key === "currency") label = "Moeda";
+                            else if (key === "previousStatus" || key === "newStatus") label = key === "previousStatus" ? "Estado Anterior" : "Novo Estado";
+                            else if (key === "previousPaymentStatus") label = "Pagamento Anterior";
+                            else if (key === "newPaymentStatus") label = "Novo Pagamento";
+                            else if (key === "paymentReference") label = "Referência";
 
                             const displayVal =
                               typeof value === "object"

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { validateOrigin } from "@/lib/security";
 
 // Força execução dinâmica em runtime — nunca pré-renderiza durante o build
 export const dynamic = "force-dynamic";
@@ -42,6 +43,14 @@ export async function GET(req: NextRequest) {
 // POST /api/livros -> cria um novo livro (rota restrita a ADMIN)
 export async function POST(req: NextRequest) {
   try {
+    // 1. Anti-CSRF / validação de origem
+    if (!validateOrigin(req)) {
+      return NextResponse.json(
+        { erro: "Origem da requisição não permitida" },
+        { status: 403 }
+      );
+    }
+
     const session = await getServerSession(authOptions);
     
     if (!session?.user) {

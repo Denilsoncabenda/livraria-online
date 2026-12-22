@@ -1,40 +1,42 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
 import { z } from "zod";
-
-export const dynamic = "force-dynamic";
+import { authOptions } from "@/lib/auth";
 import { validateOrigin, getSafeErrorMessage } from "@/lib/security";
 import { rateLimit } from "@/lib/rate-limit";
-import { logAudit, extractClientInfo } from "@/lib/audit-log";
+import { extractClientInfo } from "@/lib/audit-log";
+import { createOrderForUser, OrderDomainError } from "@/lib/orders";
+
+export const dynamic = "force-dynamic";
 
 const comprarSchema = z.object({
-  bookId: z.string().cuid("ID do livro inválido"),
-  paymentReference: z.string().max(100).optional(),
+  bookId: z.string().trim().min(1, "ID do livro inválido").max(191),
+  idempotencyKey: z.string().trim().min(1).max(120).optional(),
 });
 
-// POST /api/comprar -> registra a compra/aquisição de um livro pelo usuário logado
+// POST /api/comprar -> Endpoint de compatibilidade encaminhado para o fluxo seguro de pedidos.
+// Livros pagos criam pedido PENDING sem liberar acesso imediato na biblioteca.
 export async function POST(req: NextRequest) {
   try {
     const clientInfo = extractClientInfo(req);
 
-    // 1. Anti-CSRF / Origin Check
     if (!validateOrigin(req)) {
       return NextResponse.json({ erro: "Origem da requisição não permitida" }, { status: 403 });
     }
 
     const session = await getServerSession(authOptions);
     if (!session?.user) {
-      return NextResponse.json({ erro: "Você precisa estar conectado para comprar um livro" }, { status: 401 });
+      return NextResponse.json(
+        { erro: "Precisa de iniciar sessão para adquirir um livro" },
+        { status: 401 }
+      );
     }
 
-    const userId = (session.user as any).id;
-    const userRole = (session.user as any).role;
-    const userEmail = (session.user as any).email;
-    const userName = (session.user as any).name;
+    const userId = (session.user as any).id as string;
+    const userRole = (session.user as any).role as string;
+    const userEmail = (session.user as any).email as string | undefined;
+    const userName = (session.user as any).name as string | undefined;
 
-    // 2. Rate Limiting por Usuário/IP
     const rl = rateLimit(`checkout:${userId || clientInfo.ip}`, {
       max: 10,
       windowMs: 60 * 1000,
@@ -42,86 +44,63 @@ export async function POST(req: NextRequest) {
     });
     if (!rl.success) {
       return NextResponse.json(
-        { erro: "Muitas requisições de compra consecutivas. Aguarde um instante." },
+        { erro: "Muitas requisições consecutivas. Aguarde um instante." },
         { status: 429 }
       );
     }
 
-    // 3. Admin não pode "comprar" livros como leitor
     if (userRole === "ADMIN") {
-      return NextResponse.json({ erro: "Administradores não podem comprar livros como leitores" }, { status: 403 });
+      return NextResponse.json(
+        { erro: "Administradores não podem comprar livros como leitores" },
+        { status: 403 }
+      );
     }
 
     const body = await req.json();
-    const result = comprarSchema.safeParse(body);
-    if (!result.success) {
-      return NextResponse.json({ erro: result.error.errors[0].message }, { status: 400 });
+    const parsed = comprarSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ erro: parsed.error.errors[0].message }, { status: 400 });
     }
 
-    const { bookId } = result.data;
-
-    const book = await prisma.book.findUnique({
-      where: { id: bookId },
-    });
-
-    if (!book) {
-      return NextResponse.json({ erro: "Livro não encontrado" }, { status: 404 });
-    }
-
-    // 4. Evita reprocessar compra já efectuada
-    const existingPurchase = await prisma.userBook.findUnique({
-      where: { userId_bookId: { userId, bookId } },
-    });
-    if (existingPurchase?.purchased) {
-      return NextResponse.json({ message: "Livro já adquirido", userBook: existingPurchase });
-    }
-
-    // 5. Marca como comprado e salvo na biblioteca pessoal
-    const userBook = await prisma.userBook.upsert({
-      where: {
-        userId_bookId: {
-          userId,
-          bookId,
-        },
-      },
-      update: {
-        purchased: true,
-        saved: true,
-      },
-      create: {
-        userId,
-        bookId,
-        purchased: true,
-        saved: true,
-        lastPageRead: 1,
-      },
-    });
-
-    // 6. Registo de Auditoria com telemetria do dispositivo
-    logAudit({
-      timestamp: new Date().toISOString(),
-      action: "BOOK_PURCHASE",
+    const { order, idempotent } = await createOrderForUser({
       userId,
       userEmail,
       userName,
-      role: "USER",
-      targetId: book.id,
-      ip: clientInfo.ip,
-      device: clientInfo.device,
-      location: clientInfo.location,
-      userAgent: clientInfo.userAgent,
-      details: {
-        bookTitle: book.title,
-        price: Number(book.price),
-        format: book.format,
-      },
+      bookIds: [parsed.data.bookId],
+      idempotencyKey: parsed.data.idempotencyKey,
+      clientInfo,
     });
 
-    return NextResponse.json({
-      message: "Livro adquirido com sucesso!",
-      userBook,
-    });
+    const isPaid = order.paymentStatus === "PAID" && order.status === "COMPLETED";
+
+    return NextResponse.json(
+      {
+        message: isPaid
+          ? "Livro adquirido com sucesso!"
+          : "Pedido criado com pagamento pendente. Aguarde a confirmação para aceder ao livro.",
+        pendingPayment: !isPaid,
+        idempotent,
+        order: {
+          id: order.id,
+          orderNumber: order.orderNumber,
+          status: order.status,
+          paymentStatus: order.paymentStatus,
+          totalAmount: Number(order.totalAmount),
+          currency: order.currency,
+        },
+      },
+      { status: idempotent ? 200 : 201 }
+    );
   } catch (error: any) {
+    if (error instanceof OrderDomainError) {
+      return NextResponse.json({ erro: error.message }, { status: error.status });
+    }
+    if (error?.code === "P2034" || error?.code === "P2002") {
+      return NextResponse.json(
+        { erro: "Pedido em processamento ou duplicado. Verifique os seus pedidos." },
+        { status: 409 }
+      );
+    }
     console.error("Erro ao processar compra:", error);
     return NextResponse.json(
       { erro: getSafeErrorMessage(error, "Erro ao processar a aquisição do livro") },

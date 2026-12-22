@@ -26,7 +26,14 @@ export type AuditAction =
   | "SETTINGS_UPDATE"
   | "BANNER_UPDATE"
   | "LIBRARY_REMOVE_USER_BOOK"
-  | "AUDIT_LOGS_CLEARED";
+  | "AUDIT_LOGS_CLEARED"
+  | "USER_STATUS_UPDATE"
+  | "USER_ROLE_UPDATE"
+  | "ORDER_CREATE"
+  | "ORDER_PAYMENT_CONFIRMED"
+  | "ORDER_PAYMENT_REJECTED"
+  | "ORDER_CANCELLED"
+  | "ORDER_REFUNDED";
 
 export interface DeviceInfo {
   browser: string;

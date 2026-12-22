@@ -25,8 +25,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/components/providers/ThemeProvider";
 
-// Worker configuration para PDF.js
-pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version || "3.11.174"}/pdf.worker.min.js`;
+// Worker configuration para PDF.js (servido localmente do mesmo domínio, sem dependência de CDN externo)
+pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.js";
 
 interface BookReaderProps {
   bookId: string;
@@ -121,6 +121,7 @@ export function BookReader({
 
   // Estados do arquivo
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
+  const [nativeStreamUrl, setNativeStreamUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [errorInfo, setErrorInfo] = useState<{ message: string; code?: number } | null>(null);
 
@@ -181,6 +182,7 @@ export function BookReader({
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
 
+      setNativeStreamUrl(streamUrl);
       setBlobUrl((prevUrl) => {
         if (prevUrl) URL.revokeObjectURL(prevUrl);
         return url;
@@ -523,11 +525,11 @@ export function BookReader({
               Carregando livro para leitura online...
             </span>
           </div>
-        ) : viewMode === "native" && blobUrl ? (
-          /* Visualizador Nativo */
+        ) : viewMode === "native" && (nativeStreamUrl || blobUrl) ? (
+          /* Visualizador Nativo (URL de mesma origem evita bloqueio de blob: PDF em iframe no Chrome/Edge) */
           <div className={`w-full h-full max-w-5xl rounded-2xl overflow-hidden shadow-2xl border flex flex-col ${t.headerFooter}`}>
             <iframe
-              src={`${blobUrl}#page=${pageNumber}&view=FitH`}
+              src={`${nativeStreamUrl || blobUrl}#page=${pageNumber}&view=FitH`}
               className="w-full h-full border-0 flex-1 min-h-[600px]"
               title={title}
             />

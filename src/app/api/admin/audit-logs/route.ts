@@ -45,7 +45,7 @@ export async function DELETE(req: NextRequest) {
 
     // Regista que os logs foram limpos
     await logAdminAction(
-      createAuditEntry(adminId, "SETTINGS_UPDATE", {
+      createAuditEntry(adminId, "AUDIT_LOGS_CLEARED", {
         adminEmail,
         details: { action: "CLEAR_AUDIT_LOGS", clearedAt: new Date().toISOString() },
       })

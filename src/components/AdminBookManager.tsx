@@ -81,6 +81,7 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
   const [customCategory, setCustomCategory] = useState("");
   const [price, setPrice] = useState("0");
   const [format, setFormat] = useState<"PDF" | "EPUB">("PDF");
+  const [pages, setPages] = useState("");
   const [description, setDescription] = useState("");
 
   const [bookFile, setBookFile] = useState<File | null>(null);
@@ -127,6 +128,7 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
       }
       setPrice(String(data.price || 0));
       setFormat(data.format || "PDF");
+      setPages(data.pages != null ? String(data.pages) : "");
       setDescription(data.description || "");
       setCoverPreviewUrl(data.coverUrl || null);
       setCoverFile(null);
@@ -163,6 +165,7 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
     setCustomCategory("");
     setPrice("0");
     setFormat("PDF");
+    setPages("");
     setDescription("");
     handleRemoveCover();
     handleRemoveBookFile();
@@ -232,6 +235,7 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
       formData.append("category", finalCategory || "Geral");
       formData.append("price", price);
       formData.append("format", format);
+      formData.append("pages", pages.trim());
       formData.append("description", description.trim());
 
       if (bookFile) {
@@ -279,6 +283,7 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
                 category: data.book.category,
                 price: Number(data.book.price),
                 format: data.book.format,
+                pages: data.book.pages ?? null,
               }
               : b
           )
@@ -485,7 +490,7 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
                 </div>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="price" className="text-xs font-semibold">
                     Preço (0 = Gratuito)
@@ -515,6 +520,23 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
                     <option value="PDF">PDF</option>
                     <option value="EPUB">EPUB</option>
                   </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="pages" className="text-xs font-semibold">
+                    Páginas (Opcional)
+                  </Label>
+                  <Input
+                    id="pages"
+                    type="number"
+                    min="1"
+                    max="50000"
+                    step="1"
+                    placeholder="Ex: 120"
+                    value={pages}
+                    onChange={(e) => setPages(e.target.value)}
+                    className="h-10"
+                  />
                 </div>
               </div>
 
