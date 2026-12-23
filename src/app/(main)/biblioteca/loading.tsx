@@ -6,7 +6,7 @@ export default function LibraryLoading() {
           <div className="h-8 w-56 rounded-lg bg-muted" />
           <div className="h-4 w-72 rounded bg-muted" />
         </div>
-        <div className="h-10 w-44 rounded-xl bg-muted" />
+        <div className="h-10 w-44 rounded-md bg-muted" />
       </div>
 
       <div className="flex gap-2">
@@ -19,7 +19,7 @@ export default function LibraryLoading() {
         {Array.from({ length: 6 }).map((_, i) => (
           <div
             key={i}
-            className="rounded-2xl border border-border bg-card p-4 flex gap-4"
+            className="rounded-lg border border-border bg-card p-4 flex gap-4"
           >
             <div className="w-20 h-28 rounded-lg bg-muted shrink-0" />
             <div className="flex-1 space-y-2.5">

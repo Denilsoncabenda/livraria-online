@@ -360,7 +360,7 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
       {/* Formulário de Cadastro / Edição (7 cols) */}
       <div ref={formRef} className="lg:col-span-7">
         <Card
-          className={`border-border rounded-2xl bg-card shadow-sm transition-all ${editingBookId ? "border-accent ring-1 ring-accent/30" : ""
+          className={`border-border rounded-lg bg-card shadow-sm transition-all ${editingBookId ? "border-accent ring-1 ring-accent/30" : ""
             }`}
         >
           <CardHeader className="pb-4">
@@ -443,7 +443,7 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
                     id="categorySelect"
                     value={selectedCategory}
                     onChange={(e) => setSelectedCategory(e.target.value)}
-                    className="w-full h-10 rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full h-10 rounded-md border border-border bg-background px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                   >
                     {availableCategories.map((cat) => (
                       <option key={cat} value={cat}>
@@ -457,7 +457,7 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
 
               {/* Input de Nova Categoria */}
               {selectedCategory === "__custom__" && (
-                <div className="p-3.5 rounded-xl border border-accent/40 bg-accent/5 space-y-1.5 animate-fade-in">
+                <div className="p-3.5 rounded-md border border-accent/40 bg-accent/5 space-y-1.5 animate-fade-in">
                   <Label htmlFor="customCategoryInput" className="text-xs font-semibold text-accent">
                     Nome da Nova Categoria *
                   </Label>
@@ -501,7 +501,7 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
                     id="format"
                     value={format}
                     onChange={(e: any) => setFormat(e.target.value)}
-                    className="w-full h-10 rounded-xl border border-border bg-background px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full h-10 rounded-md border border-border bg-background px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-primary"
                   >
                     <option value="PDF">PDF</option>
                     <option value="EPUB">EPUB</option>
@@ -542,7 +542,7 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
               </div>
 
               {/* Upload Arquivo do Livro */}
-              <div className="p-4 rounded-xl border border-dashed border-primary/40 bg-secondary/30 space-y-2">
+              <div className="p-4 rounded-md border border-dashed border-primary/40 bg-secondary/30 space-y-2">
                 <Label className="flex items-center justify-between font-semibold text-foreground text-xs">
                   <span className="flex items-center gap-2">
                     <UploadCloud className="h-4 w-4 text-primary" />
@@ -581,7 +581,7 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
               </div>
 
               {/* Upload Capa (Opcional) com Pré-visualização */}
-              <div className="p-4 rounded-xl border border-dashed border-border bg-muted/20 space-y-3">
+              <div className="p-4 rounded-md border border-dashed border-border bg-muted/20 space-y-3">
                 <Label className="flex items-center justify-between font-semibold text-foreground text-xs">
                   <span className="flex items-center gap-2">
                     <ImageIcon className="h-4 w-4 text-accent" />
@@ -608,7 +608,7 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
 
                 {/* Pré-visualização da Capa */}
                 {coverPreviewUrl && (
-                  <div className="flex items-center gap-4 p-3 rounded-xl bg-card border border-border mt-2 animate-fade-in">
+                  <div className="flex items-center gap-4 p-3 rounded-md bg-card border border-border mt-2 animate-fade-in">
                     <div className="relative w-14 aspect-[3/4] rounded-lg overflow-hidden border border-border shadow-xs shrink-0">
                       <img
                         src={coverPreviewUrl}
@@ -637,7 +637,7 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
                     type="button"
                     variant="outline"
                     onClick={handleCancelEdit}
-                    className="flex-1 rounded-xl"
+                    className="flex-1 rounded-md"
                   >
                     Cancelar
                   </Button>
@@ -646,7 +646,7 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
                   type="submit"
                   size="lg"
                   disabled={uploading || loadingEdit}
-                  className="flex-1 font-semibold bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl"
+                  className="flex-1 font-semibold bg-primary text-primary-foreground hover:bg-primary/90 rounded-md"
                 >
                   {uploading
                     ? "Salvando alterações..."
@@ -662,7 +662,7 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
 
       {/* Lista de Livros Cadastrados (5 cols) */}
       <div className="lg:col-span-5 space-y-4">
-        <Card className="border-border rounded-2xl bg-card shadow-sm">
+        <Card className="border-border rounded-lg bg-card shadow-sm">
           <CardHeader className="pb-3 border-b border-border/40">
             <div className="flex items-center justify-between">
               <CardTitle className="font-display text-base font-bold flex items-center gap-2">

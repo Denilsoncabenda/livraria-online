@@ -87,7 +87,7 @@ export function AdminLibraryView({ initialItems }: AdminLibraryViewProps) {
   return (
     <div className="space-y-6">
       {/* Search & Filter Header */}
-      <div className="bg-card border border-border p-4 sm:p-5 rounded-2xl shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="bg-card border border-border p-4 sm:p-5 rounded-lg shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="relative flex-1 w-full">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
@@ -95,7 +95,7 @@ export function AdminLibraryView({ initialItems }: AdminLibraryViewProps) {
             placeholder="Buscar nos seus livros salvos..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-10 h-10 bg-background text-sm rounded-xl border-border"
+            className="pl-10 h-10 bg-background text-sm rounded-md border-border"
           />
         </div>
 
@@ -104,7 +104,7 @@ export function AdminLibraryView({ initialItems }: AdminLibraryViewProps) {
             size="sm"
             variant={filterType === "ALL" ? "default" : "outline"}
             onClick={() => setFilterType("ALL")}
-            className="rounded-xl text-xs"
+            className="rounded-md text-xs"
           >
             Todos ({items.length})
           </Button>
@@ -112,7 +112,7 @@ export function AdminLibraryView({ initialItems }: AdminLibraryViewProps) {
             size="sm"
             variant={filterType === "IN_PROGRESS" ? "default" : "outline"}
             onClick={() => setFilterType("IN_PROGRESS")}
-            className="rounded-xl text-xs"
+            className="rounded-md text-xs"
           >
             Lendo
           </Button>
@@ -120,7 +120,7 @@ export function AdminLibraryView({ initialItems }: AdminLibraryViewProps) {
             size="sm"
             variant={filterType === "COMPLETED" ? "default" : "outline"}
             onClick={() => setFilterType("COMPLETED")}
-            className="rounded-xl text-xs"
+            className="rounded-md text-xs"
           >
             Concluídos
           </Button>
@@ -129,9 +129,9 @@ export function AdminLibraryView({ initialItems }: AdminLibraryViewProps) {
 
       {/* Grid of Saved Books */}
       {filteredItems.length === 0 ? (
-        <Card className="rounded-2xl border-dashed border-2 border-border p-12 text-center">
+        <Card className="rounded-lg border-dashed border-2 border-border p-12 text-center">
           <div className="max-w-md mx-auto space-y-4">
-            <div className="h-14 w-14 rounded-2xl bg-secondary flex items-center justify-center mx-auto text-accent animate-bounce">
+            <div className="h-14 w-14 rounded-lg bg-secondary flex items-center justify-center mx-auto text-accent">
               <Library className="h-7 w-7" />
             </div>
             <div className="space-y-1">
@@ -143,7 +143,7 @@ export function AdminLibraryView({ initialItems }: AdminLibraryViewProps) {
               </p>
             </div>
             <Link href="/admin/catalogo">
-              <Button size="sm" className="rounded-xl gap-2 font-semibold bg-primary text-primary-foreground">
+              <Button size="sm" className="rounded-md gap-2 font-semibold bg-primary text-primary-foreground">
                 <BookOpen className="h-4 w-4" />
                 Explorar Catálogo Admin
               </Button>
@@ -159,7 +159,7 @@ export function AdminLibraryView({ initialItems }: AdminLibraryViewProps) {
             return (
               <Card
                 key={item.id}
-                className="rounded-2xl border-border bg-card overflow-hidden hover:border-primary/40 hover:shadow-md transition-all flex flex-col justify-between group"
+                className="rounded-lg border-border bg-card overflow-hidden hover:border-primary/40 hover:shadow-md transition-all flex flex-col justify-between group"
               >
                 <div>
                   {/* Capa */}
@@ -252,7 +252,7 @@ export function AdminLibraryView({ initialItems }: AdminLibraryViewProps) {
                   </Button>
 
                   <Link href={`/admin/ler/${item.bookId}`} className="flex-1">
-                    <Button size="sm" className="w-full h-8 text-xs gap-1.5 font-semibold bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl">
+                    <Button size="sm" className="w-full h-8 text-xs gap-1.5 font-semibold bg-primary text-primary-foreground hover:bg-primary/90 rounded-md">
                       <BookOpen className="h-3.5 w-3.5" />
                       Continuar Lendo
                     </Button>

@@ -316,7 +316,7 @@ export function AdminOrdersView() {
     <div className="space-y-6 pb-10">
       {/* 5 Cartões KPI */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-        <Card className="rounded-2xl border-border bg-card">
+        <Card className="rounded-lg border-border bg-card">
           <CardContent className="p-4 flex items-center justify-between gap-2">
             <div>
               <p className="text-[11px] text-muted-foreground font-medium">Receita Confirmada</p>
@@ -324,49 +324,49 @@ export function AdminOrdersView() {
                 {formatCurrency(summary.confirmedRevenue, settings.currencySymbol)}
               </p>
             </div>
-            <div className="h-9 w-9 rounded-xl bg-accent/10 flex items-center justify-center border border-accent/20">
+            <div className="h-9 w-9 rounded-md bg-accent/10 flex items-center justify-center border border-accent/20">
               <DollarSign className="h-4 w-4 text-accent" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl border-border bg-card">
+        <Card className="rounded-lg border-border bg-card">
           <CardContent className="p-4 flex items-center justify-between gap-2">
             <div>
               <p className="text-[11px] text-muted-foreground font-medium">Total de Pedidos</p>
               <p className="font-display text-2xl font-bold text-foreground">{summary.totalOrders}</p>
             </div>
-            <div className="h-9 w-9 rounded-xl bg-secondary flex items-center justify-center border border-border">
+            <div className="h-9 w-9 rounded-md bg-secondary flex items-center justify-center border border-border">
               <Receipt className="h-4 w-4 text-primary" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl border-border bg-card">
+        <Card className="rounded-lg border-border bg-card">
           <CardContent className="p-4 flex items-center justify-between gap-2">
             <div>
               <p className="text-[11px] text-muted-foreground font-medium">Pendentes</p>
               <p className="font-display text-2xl font-bold text-amber-600">{summary.pendingOrders}</p>
             </div>
-            <div className="h-9 w-9 rounded-xl bg-amber-500/10 flex items-center justify-center border border-amber-500/20">
+            <div className="h-9 w-9 rounded-md bg-amber-500/10 flex items-center justify-center border border-amber-500/20">
               <Clock className="h-4 w-4 text-amber-600" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl border-border bg-card">
+        <Card className="rounded-lg border-border bg-card">
           <CardContent className="p-4 flex items-center justify-between gap-2">
             <div>
               <p className="text-[11px] text-muted-foreground font-medium">Concluídos</p>
               <p className="font-display text-2xl font-bold text-emerald-600">{summary.completedOrders}</p>
             </div>
-            <div className="h-9 w-9 rounded-xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
+            <div className="h-9 w-9 rounded-md bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
               <CheckCircle2 className="h-4 w-4 text-emerald-600" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl border-border bg-card col-span-2 md:col-span-1">
+        <Card className="rounded-lg border-border bg-card col-span-2 md:col-span-1">
           <CardContent className="p-4 flex items-center justify-between gap-2">
             <div>
               <p className="text-[11px] text-muted-foreground font-medium">Cancelados / Reembolsados</p>
@@ -374,7 +374,7 @@ export function AdminOrdersView() {
                 {summary.cancelledOrRefundedOrders}
               </p>
             </div>
-            <div className="h-9 w-9 rounded-xl bg-destructive/10 flex items-center justify-center border border-destructive/20">
+            <div className="h-9 w-9 rounded-md bg-destructive/10 flex items-center justify-center border border-destructive/20">
               <XCircle className="h-4 w-4 text-destructive" />
             </div>
           </CardContent>
@@ -382,7 +382,7 @@ export function AdminOrdersView() {
       </div>
 
       {/* Pesquisa e Filtros */}
-      <div className="bg-card p-3.5 rounded-2xl border border-border shadow-xs space-y-3">
+      <div className="bg-card p-3.5 rounded-lg border border-border shadow-xs space-y-3">
         <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -390,7 +390,7 @@ export function AdminOrdersView() {
               placeholder="Pesquisar por nº do pedido, nome/email do cliente ou referência..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="pl-9 h-9 text-xs rounded-xl bg-background"
+              className="pl-9 h-9 text-xs rounded-md bg-background"
             />
           </div>
 
@@ -401,7 +401,7 @@ export function AdminOrdersView() {
                 setStatusFilter(e.target.value as any);
                 setPage(1);
               }}
-              className="h-9 text-xs rounded-xl border border-input bg-background px-3 font-medium"
+              className="h-9 text-xs rounded-md border border-input bg-background px-3 font-medium"
             >
               <option value="ALL">Todos os Estados</option>
               <option value="PENDING">Pendente</option>
@@ -416,7 +416,7 @@ export function AdminOrdersView() {
                 setPaymentFilter(e.target.value as any);
                 setPage(1);
               }}
-              className="h-9 text-xs rounded-xl border border-input bg-background px-3 font-medium"
+              className="h-9 text-xs rounded-md border border-input bg-background px-3 font-medium"
             >
               <option value="ALL">Todos os Pagamentos</option>
               <option value="PENDING">Pagamento Pendente</option>
@@ -433,7 +433,7 @@ export function AdminOrdersView() {
                 setFromDate(e.target.value);
                 setPage(1);
               }}
-              className="h-9 w-36 text-xs rounded-xl bg-background"
+              className="h-9 w-36 text-xs rounded-md bg-background"
               title="Data inicial"
             />
             <Input
@@ -443,7 +443,7 @@ export function AdminOrdersView() {
                 setToDate(e.target.value);
                 setPage(1);
               }}
-              className="h-9 w-36 text-xs rounded-xl bg-background"
+              className="h-9 w-36 text-xs rounded-md bg-background"
               title="Data final"
             />
 
@@ -452,7 +452,7 @@ export function AdminOrdersView() {
               size="sm"
               onClick={fetchOrders}
               disabled={loading}
-              className="h-9 gap-1.5 text-xs rounded-xl"
+              className="h-9 gap-1.5 text-xs rounded-md"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
               Actualizar
@@ -462,7 +462,7 @@ export function AdminOrdersView() {
       </div>
 
       {/* Tabela Responsiva */}
-      <Card className="rounded-2xl border-border bg-card overflow-hidden">
+      <Card className="rounded-lg border-border bg-card overflow-hidden">
         <CardContent className="p-0">
           {loading ? (
             <div className="p-12 text-center space-y-2">
@@ -603,7 +603,7 @@ export function AdminOrdersView() {
                 size="sm"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page <= 1}
-                className="h-8 text-xs gap-1 rounded-xl"
+                className="h-8 text-xs gap-1 rounded-md"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 Anterior
@@ -613,7 +613,7 @@ export function AdminOrdersView() {
                 size="sm"
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page >= totalPages}
-                className="h-8 text-xs gap-1 rounded-xl"
+                className="h-8 text-xs gap-1 rounded-md"
               >
                 Próxima
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -640,7 +640,7 @@ export function AdminOrdersView() {
             </div>
           ) : detailsData ? (
             <div className="space-y-5 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-secondary/30 border border-border">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-md bg-secondary/30 border border-border">
                 <div>
                   <span className="text-[10px] uppercase text-muted-foreground block">Nº Pedido</span>
                   <span className="font-mono font-bold text-foreground">{detailsData.order.orderNumber}</span>
@@ -681,7 +681,7 @@ export function AdminOrdersView() {
                   {detailsData.order.items.map((item) => (
                     <div
                       key={item.id}
-                      className="p-2.5 rounded-xl border border-border bg-card flex items-center justify-between gap-3"
+                      className="p-2.5 rounded-md border border-border bg-card flex items-center justify-between gap-3"
                     >
                       <span className="font-medium text-foreground truncate">{item.bookTitle}</span>
                       <span className="font-mono font-semibold text-foreground shrink-0">
@@ -793,7 +793,7 @@ export function AdminOrdersView() {
                   setActionOrder(null);
                   setActionType(null);
                 }}
-                className="rounded-xl text-xs"
+                className="rounded-md text-xs"
               >
                 Voltar
               </Button>
@@ -802,7 +802,7 @@ export function AdminOrdersView() {
                 size="sm"
                 variant={actionType === "CONFIRM_PAYMENT" ? "default" : "destructive"}
                 disabled={submittingAction}
-                className="rounded-xl text-xs font-semibold"
+                className="rounded-md text-xs font-semibold"
               >
                 {submittingAction ? "A processar..." : "Confirmar Operação"}
               </Button>

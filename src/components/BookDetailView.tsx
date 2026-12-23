@@ -220,7 +220,7 @@ export function BookDetailView({
         {/* Left Column: Book Cover Presentation */}
         <div className="lg:col-span-5 flex flex-col items-center">
           <div className="w-full max-w-sm sticky top-24 space-y-4">
-            <div className="relative aspect-[3/4] w-full rounded-2xl overflow-hidden shadow-md border border-border group bg-card">
+            <div className="relative aspect-[3/4] w-full rounded-lg overflow-hidden shadow-sm border border-border group bg-card">
               {book.coverUrl ? (
                 <img
                   src={book.coverUrl}
@@ -425,7 +425,7 @@ export function BookDetailView({
           {/* Book Synopsis / Description */}
           <div className="space-y-3">
             <h3 className="font-display text-lg font-bold text-foreground">Sinopse da Obra</h3>
-            <div className="text-sm font-sans text-muted-foreground leading-relaxed whitespace-pre-line bg-secondary/50 p-5 rounded-2xl border border-border">
+            <div className="text-sm font-sans text-muted-foreground leading-relaxed whitespace-pre-line bg-secondary/50 p-5 rounded-lg border border-border">
               {book.description || "Nenhuma sinopse disponível para este livro."}
             </div>
           </div>
@@ -433,7 +433,7 @@ export function BookDetailView({
           {/* Book Technical Details Table */}
           <div className="space-y-3">
             <h3 className="font-display text-lg font-bold text-foreground">Detalhes do Livro</h3>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-2xl bg-card border border-border text-xs font-sans">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-lg bg-card border border-border text-xs font-sans">
               <div>
                 <span className="text-muted-foreground block">Formato</span>
                 <span className="font-semibold text-foreground">{book.format}</span>
@@ -473,7 +473,7 @@ export function BookDetailView({
           </DialogHeader>
 
           {purchaseStatus === "pending" && (
-            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs font-sans space-y-1.5">
+            <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs font-sans space-y-1.5">
               <p className="font-semibold text-amber-700 dark:text-amber-400">
                 Pedido registado — Pagamento Pendente
               </p>
@@ -492,7 +492,7 @@ export function BookDetailView({
           )}
 
           <div className="space-y-4 py-2 font-sans">
-            <div className="p-4 rounded-xl bg-secondary flex items-center justify-between border border-border">
+            <div className="p-4 rounded-md bg-secondary flex items-center justify-between border border-border">
               <div className="space-y-0.5">
                 <p className="text-sm font-semibold text-foreground">{book.title}</p>
                 <p className="text-xs text-muted-foreground">{book.author}</p>

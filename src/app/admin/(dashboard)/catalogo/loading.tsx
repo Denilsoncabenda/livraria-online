@@ -7,7 +7,7 @@ export default function AdminCatalogoLoading() {
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3 justify-between">
-        <div className="h-10 w-full sm:max-w-md rounded-xl bg-muted" />
+        <div className="h-10 w-full sm:max-w-md rounded-md bg-muted" />
         <div className="flex flex-wrap gap-2">
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="h-8 w-20 rounded-full bg-muted" />
@@ -19,7 +19,7 @@ export default function AdminCatalogoLoading() {
         {Array.from({ length: 8 }).map((_, i) => (
           <div
             key={i}
-            className="rounded-xl border border-border bg-card overflow-hidden"
+            className="rounded-md border border-border bg-card overflow-hidden"
           >
             <div className="aspect-[3/4] w-full bg-muted" />
             <div className="p-4 space-y-2">

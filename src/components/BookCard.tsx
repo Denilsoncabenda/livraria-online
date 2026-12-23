@@ -198,11 +198,6 @@ export function BookCard({
         </div>
 
         <div className="flex items-center gap-1.5">
-          <Link href={`/livro/${id}`}>
-            <Button size="sm" variant="secondary" className="text-xs h-8 px-3 font-sans">
-              Ver
-            </Button>
-          </Link>
           <Link href={`/ler/${id}`}>
             <Button size="sm" className="text-xs h-8 px-3 font-sans bg-primary text-primary-foreground hover:bg-primary/90">
               <BookOpen className="h-3.5 w-3.5 mr-1" /> Ler

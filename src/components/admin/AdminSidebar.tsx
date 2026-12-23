@@ -148,7 +148,7 @@ export function AdminSidebar({ userName }: AdminSidebarProps) {
           className={`flex items-center gap-3 group min-w-0 ${collapsed ? "justify-center" : ""}`}
           title={collapsed ? `${settings.storeName} Admin` : undefined}
         >
-          <div className="w-9 h-9 rounded-xl overflow-hidden shrink-0 shadow-xs bg-card flex items-center justify-center">
+          <div className="w-9 h-9 rounded-md overflow-hidden shrink-0 shadow-xs bg-card flex items-center justify-center">
             <img
               src="/images/1.jpeg"
               alt="Logo"
@@ -194,7 +194,7 @@ export function AdminSidebar({ userName }: AdminSidebarProps) {
       {/* Admin badge */}
       {!collapsed && (
         <div className="px-4 py-3 border-b border-[hsl(var(--border)/0.40)]">
-          <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-[hsl(var(--accent)/0.12)] border border-[hsl(var(--accent)/0.25)]">
+          <div className="flex items-center gap-2.5 px-3 py-2 rounded-md bg-[hsl(var(--accent)/0.12)] border border-[hsl(var(--accent)/0.25)]">
             <ShieldCheck className="h-4 w-4 text-[hsl(var(--accent))] shrink-0" />
             <div className="min-w-0">
               <p className="text-[10px] font-sans font-semibold text-[hsl(var(--accent))] uppercase tracking-wider">
@@ -218,7 +218,7 @@ export function AdminSidebar({ userName }: AdminSidebarProps) {
               href={item.href}
               title={collapsed ? item.label : undefined}
               className={`
-                flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-sans font-medium transition-all duration-150
+                flex items-center gap-3 px-3 py-2 rounded-md text-sm font-sans font-medium transition-all duration-150
                 ${collapsed ? "justify-center px-0" : ""}
                 ${
                   active

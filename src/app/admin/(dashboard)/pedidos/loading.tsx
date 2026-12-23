@@ -10,7 +10,7 @@ export default function AdminPedidosLoading() {
         {Array.from({ length: 5 }).map((_, i) => (
           <div
             key={i}
-            className="rounded-2xl border border-border bg-card p-4 space-y-2"
+            className="rounded-lg border border-border bg-card p-4 space-y-2"
           >
             <div className="h-3 w-24 rounded bg-muted" />
             <div className="h-7 w-20 rounded bg-muted" />
@@ -18,15 +18,15 @@ export default function AdminPedidosLoading() {
         ))}
       </div>
 
-      <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 space-y-4">
+      <div className="rounded-lg border border-border bg-card p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap gap-3">
-          <div className="h-10 flex-1 min-w-[200px] rounded-xl bg-muted" />
-          <div className="h-10 w-36 rounded-xl bg-muted" />
-          <div className="h-10 w-36 rounded-xl bg-muted" />
+          <div className="h-10 flex-1 min-w-[200px] rounded-md bg-muted" />
+          <div className="h-10 w-36 rounded-md bg-muted" />
+          <div className="h-10 w-36 rounded-md bg-muted" />
         </div>
         <div className="space-y-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-14 w-full rounded-xl bg-muted/60" />
+            <div key={i} className="h-14 w-full rounded-md bg-muted/60" />
           ))}
         </div>
       </div>

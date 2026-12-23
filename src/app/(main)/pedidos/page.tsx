@@ -51,23 +51,15 @@ export default async function ClientOrdersPage() {
 
   return (
     <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-foreground">Meus Pedidos</h1>
-          <p className="text-xs sm:text-sm text-muted-foreground font-sans mt-1">
-            Acompanhe o estado dos seus pedidos e a disponibilização dos livros na sua biblioteca
-          </p>
-        </div>
-        <Link href="/biblioteca">
-          <Button variant="outline" size="sm" className="gap-1.5 rounded-xl text-xs">
-            <BookOpen className="h-4 w-4" />
-            Ir para Minha Biblioteca
-          </Button>
-        </Link>
+      <div>
+        <h1 className="font-display text-2xl font-bold text-foreground">Meus Pedidos</h1>
+        <p className="text-xs sm:text-sm text-muted-foreground font-sans mt-1">
+          Acompanhe o estado dos seus pedidos e a disponibilização dos livros na sua biblioteca
+        </p>
       </div>
 
       {orders.length === 0 ? (
-        <Card className="rounded-2xl border-dashed border-2 border-border p-10 text-center">
+        <Card className="rounded-lg border-dashed border-2 border-border p-10 text-center">
           <div className="max-w-md mx-auto space-y-3">
             <Receipt className="h-10 w-10 text-muted-foreground/60 mx-auto" />
             <h2 className="font-display text-lg font-bold text-foreground">Ainda não efectuou pedidos</h2>
@@ -75,7 +67,7 @@ export default async function ClientOrdersPage() {
               Explore o catálogo digital e seleccione um livro para iniciar a sua leitura.
             </p>
             <Link href="/catalogo">
-              <Button size="sm" className="rounded-xl text-xs font-semibold">
+              <Button size="sm" className="text-xs font-semibold">
                 Explorar Catálogo
               </Button>
             </Link>
@@ -87,7 +79,7 @@ export default async function ClientOrdersPage() {
             const isCompleted = order.status === "COMPLETED" && order.paymentStatus === "PAID";
             const isPending = order.status === "PENDING";
             return (
-              <Card key={order.id} className="rounded-2xl border-border bg-card">
+              <Card key={order.id} className="rounded-lg border-border bg-card">
                 <CardHeader className="pb-3 border-b border-border/50 flex flex-row flex-wrap items-center justify-between gap-2">
                   <div className="space-y-0.5">
                     <CardTitle className="font-mono text-sm font-bold text-foreground">

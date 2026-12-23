@@ -12,14 +12,14 @@ export default function AdminAuditoriaLoading() {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 space-y-4">
+      <div className="rounded-lg border border-border bg-card p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap gap-3">
-          <div className="h-10 flex-1 min-w-[220px] rounded-xl bg-muted" />
-          <div className="h-10 w-48 rounded-xl bg-muted" />
+          <div className="h-10 flex-1 min-w-[220px] rounded-md bg-muted" />
+          <div className="h-10 w-48 rounded-md bg-muted" />
         </div>
         <div className="space-y-2.5">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-12 w-full rounded-xl bg-muted/60" />
+            <div key={i} className="h-12 w-full rounded-md bg-muted/60" />
           ))}
         </div>
       </div>

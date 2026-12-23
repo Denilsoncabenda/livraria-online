@@ -73,7 +73,7 @@ function StatCard({
   accent?: boolean;
 }) {
   return (
-    <Card className="rounded-2xl border-border bg-card hover:border-primary/30 hover:shadow-sm transition-all">
+    <Card className="rounded-lg border-border bg-card hover:border-primary/30 hover:shadow-sm transition-all">
       <CardContent className="p-5 flex items-start justify-between gap-3">
         <div className="space-y-1">
           <p className="text-xs text-muted-foreground font-sans uppercase tracking-wide">
@@ -88,7 +88,7 @@ function StatCard({
           </p>
           {sub && <p className="text-[11px] text-muted-foreground font-sans">{sub}</p>}
         </div>
-        <div className="h-10 w-10 rounded-xl bg-secondary flex items-center justify-center border border-border shrink-0">
+        <div className="h-10 w-10 rounded-md bg-secondary flex items-center justify-center border border-border shrink-0">
           {icon}
         </div>
       </CardContent>
@@ -246,7 +246,7 @@ export function AdminAnalyticsView({
 
       {/* Top Purchased + Top Saved */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="rounded-2xl border-border bg-card">
+        <Card className="rounded-lg border-border bg-card">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2">
               <ShoppingBag className="h-4 w-4 text-accent" />
@@ -276,7 +276,7 @@ export function AdminAnalyticsView({
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl border-border bg-card">
+        <Card className="rounded-lg border-border bg-card">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2">
               <Bookmark className="h-4 w-4 text-primary" />
@@ -308,7 +308,7 @@ export function AdminAnalyticsView({
       </div>
 
       {/* Category Distribution */}
-      <Card className="rounded-2xl border-border bg-card">
+      <Card className="rounded-lg border-border bg-card">
         <CardHeader className="pb-3">
           <div className="flex items-center gap-2">
             <Tag className="h-4 w-4 text-accent" />
@@ -326,7 +326,7 @@ export function AdminAnalyticsView({
       </Card>
 
       {/* Recent Books Table */}
-      <Card className="rounded-2xl border-border bg-card">
+      <Card className="rounded-lg border-border bg-card">
         <CardHeader className="pb-3">
           <div className="flex items-center gap-2">
             <Clock className="h-4 w-4 text-primary" />

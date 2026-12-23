@@ -274,61 +274,61 @@ export function AdminUsersView({ currentAdminId }: { currentAdminId: string }) {
     <div className="space-y-6 pb-10">
       {/* 1. Cartões KPI */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-        <Card className="rounded-2xl border-border bg-card">
+        <Card className="rounded-lg border-border bg-card">
           <CardContent className="p-4 flex items-center justify-between gap-2">
             <div>
               <p className="text-[11px] text-muted-foreground font-medium">Total de Utilizadores</p>
               <p className="font-display text-2xl font-bold text-foreground">{summary.totalUsers}</p>
             </div>
-            <div className="h-9 w-9 rounded-xl bg-secondary flex items-center justify-center border border-border">
+            <div className="h-9 w-9 rounded-md bg-secondary flex items-center justify-center border border-border">
               <Users className="h-4 w-4 text-primary" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl border-border bg-card">
+        <Card className="rounded-lg border-border bg-card">
           <CardContent className="p-4 flex items-center justify-between gap-2">
             <div>
               <p className="text-[11px] text-muted-foreground font-medium">Leitores</p>
               <p className="font-display text-2xl font-bold text-foreground">{summary.totalReaders}</p>
             </div>
-            <div className="h-9 w-9 rounded-xl bg-secondary flex items-center justify-center border border-border">
+            <div className="h-9 w-9 rounded-md bg-secondary flex items-center justify-center border border-border">
               <BookOpen className="h-4 w-4 text-accent" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl border-border bg-card">
+        <Card className="rounded-lg border-border bg-card">
           <CardContent className="p-4 flex items-center justify-between gap-2">
             <div>
               <p className="text-[11px] text-muted-foreground font-medium">Administradores</p>
               <p className="font-display text-2xl font-bold text-primary">{summary.totalAdmins}</p>
             </div>
-            <div className="h-9 w-9 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/20">
+            <div className="h-9 w-9 rounded-md bg-primary/10 flex items-center justify-center border border-primary/20">
               <ShieldCheck className="h-4 w-4 text-primary" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl border-border bg-card">
+        <Card className="rounded-lg border-border bg-card">
           <CardContent className="p-4 flex items-center justify-between gap-2">
             <div>
               <p className="text-[11px] text-muted-foreground font-medium">Contas Activas</p>
               <p className="font-display text-2xl font-bold text-emerald-600">{summary.totalActive}</p>
             </div>
-            <div className="h-9 w-9 rounded-xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
+            <div className="h-9 w-9 rounded-md bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
               <UserCheck className="h-4 w-4 text-emerald-600" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl border-border bg-card col-span-2 md:col-span-1">
+        <Card className="rounded-lg border-border bg-card col-span-2 md:col-span-1">
           <CardContent className="p-4 flex items-center justify-between gap-2">
             <div>
               <p className="text-[11px] text-muted-foreground font-medium">Contas Inactivas</p>
               <p className="font-display text-2xl font-bold text-destructive">{summary.totalInactive}</p>
             </div>
-            <div className="h-9 w-9 rounded-xl bg-destructive/10 flex items-center justify-center border border-destructive/20">
+            <div className="h-9 w-9 rounded-md bg-destructive/10 flex items-center justify-center border border-destructive/20">
               <UserX className="h-4 w-4 text-destructive" />
             </div>
           </CardContent>
@@ -336,14 +336,14 @@ export function AdminUsersView({ currentAdminId }: { currentAdminId: string }) {
       </div>
 
       {/* 2. Barra de Pesquisa e Filtros */}
-      <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between bg-card p-3.5 rounded-2xl border border-border shadow-xs">
+      <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between bg-card p-3.5 rounded-lg border border-border shadow-xs">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Pesquisar por nome ou email..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            className="pl-9 h-9 text-xs rounded-xl bg-background"
+            className="pl-9 h-9 text-xs rounded-md bg-background"
           />
         </div>
 
@@ -354,7 +354,7 @@ export function AdminUsersView({ currentAdminId }: { currentAdminId: string }) {
               setRoleFilter(e.target.value as "ALL" | "USER" | "ADMIN");
               setPage(1);
             }}
-            className="h-9 text-xs rounded-xl border border-input bg-background px-3 font-medium outline-none focus:ring-1 focus:ring-primary"
+            className="h-9 text-xs rounded-md border border-input bg-background px-3 font-medium outline-none focus:ring-1 focus:ring-primary"
           >
             <option value="ALL">Todos os Papéis</option>
             <option value="USER">Leitores (USER)</option>
@@ -367,7 +367,7 @@ export function AdminUsersView({ currentAdminId }: { currentAdminId: string }) {
               setStatusFilter(e.target.value as "ALL" | "ACTIVE" | "INACTIVE");
               setPage(1);
             }}
-            className="h-9 text-xs rounded-xl border border-input bg-background px-3 font-medium outline-none focus:ring-1 focus:ring-primary"
+            className="h-9 text-xs rounded-md border border-input bg-background px-3 font-medium outline-none focus:ring-1 focus:ring-primary"
           >
             <option value="ALL">Todos os Estados</option>
             <option value="ACTIVE">Activos</option>
@@ -379,7 +379,7 @@ export function AdminUsersView({ currentAdminId }: { currentAdminId: string }) {
             size="sm"
             onClick={fetchUsers}
             disabled={loading}
-            className="h-9 gap-1.5 text-xs rounded-xl"
+            className="h-9 gap-1.5 text-xs rounded-md"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             Actualizar
@@ -388,7 +388,7 @@ export function AdminUsersView({ currentAdminId }: { currentAdminId: string }) {
       </div>
 
       {/* 3. Tabela Responsiva */}
-      <Card className="rounded-2xl border-border bg-card overflow-hidden">
+      <Card className="rounded-lg border-border bg-card overflow-hidden">
         <CardContent className="p-0">
           {loading ? (
             <div className="p-12 text-center space-y-2">
@@ -564,7 +564,7 @@ export function AdminUsersView({ currentAdminId }: { currentAdminId: string }) {
                 size="sm"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page <= 1}
-                className="h-8 text-xs gap-1 rounded-xl"
+                className="h-8 text-xs gap-1 rounded-md"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 Anterior
@@ -574,7 +574,7 @@ export function AdminUsersView({ currentAdminId }: { currentAdminId: string }) {
                 size="sm"
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page >= totalPages}
-                className="h-8 text-xs gap-1 rounded-xl"
+                className="h-8 text-xs gap-1 rounded-md"
               >
                 Próxima
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -602,7 +602,7 @@ export function AdminUsersView({ currentAdminId }: { currentAdminId: string }) {
           ) : detailsData ? (
             <div className="space-y-5 text-xs">
               {/* Cabeçalho do utilizador */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-secondary/30 border border-border">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-md bg-secondary/30 border border-border">
                 <div>
                   <span className="text-[10px] uppercase text-muted-foreground block">Nome</span>
                   <span className="font-semibold text-foreground">{detailsData.user.name}</span>
@@ -635,7 +635,7 @@ export function AdminUsersView({ currentAdminId }: { currentAdminId: string }) {
                   Livros Guardados / Adquiridos ({detailsData.library.length})
                 </h4>
                 {detailsData.library.length === 0 ? (
-                  <p className="text-muted-foreground py-3 px-3 rounded-xl border border-dashed border-border">
+                  <p className="text-muted-foreground py-3 px-3 rounded-md border border-dashed border-border">
                     Este utilizador ainda não possui livros na biblioteca.
                   </p>
                 ) : (
@@ -647,7 +647,7 @@ export function AdminUsersView({ currentAdminId }: { currentAdminId: string }) {
                       return (
                         <div
                           key={item.id}
-                          className="p-2.5 rounded-xl border border-border bg-card flex items-center justify-between gap-3"
+                          className="p-2.5 rounded-md border border-border bg-card flex items-center justify-between gap-3"
                         >
                           <div className="min-w-0">
                             <p className="font-semibold text-foreground truncate">{item.book.title}</p>
@@ -686,7 +686,7 @@ export function AdminUsersView({ currentAdminId }: { currentAdminId: string }) {
                   Actividade Recente ({detailsData.recentLogs.length})
                 </h4>
                 {detailsData.recentLogs.length === 0 ? (
-                  <p className="text-muted-foreground py-3 px-3 rounded-xl border border-dashed border-border">
+                  <p className="text-muted-foreground py-3 px-3 rounded-md border border-dashed border-border">
                     Sem registos de actividade para este utilizador.
                   </p>
                 ) : (
@@ -760,7 +760,7 @@ export function AdminUsersView({ currentAdminId }: { currentAdminId: string }) {
               size="sm"
               disabled={submittingAction}
               onClick={() => setPendingAction(null)}
-              className="rounded-xl text-xs"
+              className="rounded-md text-xs"
             >
               Cancelar
             </Button>
@@ -774,7 +774,7 @@ export function AdminUsersView({ currentAdminId }: { currentAdminId: string }) {
               }
               disabled={submittingAction}
               onClick={confirmPendingAction}
-              className="rounded-xl text-xs font-semibold"
+              className="rounded-md text-xs font-semibold"
             >
               {submittingAction ? "A processar..." : "Confirmar"}
             </Button>

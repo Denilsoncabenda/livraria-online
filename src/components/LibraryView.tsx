@@ -91,45 +91,36 @@ export function LibraryView({ initialItems, userName }: LibraryViewProps) {
   return (
     <div className="space-y-10">
       {/* Header & Stats Banner - Sem gradiente */}
-      <section className="relative rounded-3xl overflow-hidden bg-primary text-primary-foreground p-8 md:p-10 border border-primary/20 shadow-md">
+      <section className="relative rounded-lg overflow-hidden bg-primary text-primary-foreground p-6 md:p-8 border border-primary/20 shadow-sm">
         <div className="relative z-10 space-y-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-foreground/10 text-accent border border-primary-foreground/20 text-xs font-sans font-medium">
-                <Library className="h-3.5 w-3.5 text-accent" />
-                Sua Estante Pessoal
-              </div>
-              <h1 className="font-display text-2xl md:text-4xl font-bold tracking-tight">
-                Biblioteca de {userName}
-              </h1>
-              <p className="font-sans text-xs md:text-sm text-primary-foreground/75">
-                Continue suas leituras de onde parou ou baixe seus livros adquiridos.
-              </p>
+          <div className="space-y-1.5">
+            <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-primary-foreground/10 text-accent border border-primary-foreground/20 text-xs font-sans font-medium">
+              <Library className="h-3.5 w-3.5 text-accent" />
+              Sua Estante Pessoal
             </div>
-
-            <Link href="/catalogo">
-              <Button variant="secondary" className="gap-2 text-xs h-9 font-sans">
-                <Compass className="h-4 w-4" />
-                Explorar Mais Livros
-              </Button>
-            </Link>
+            <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight">
+              Biblioteca de {userName}
+            </h1>
+            <p className="font-sans text-xs md:text-sm text-primary-foreground/75">
+              Continue suas leituras de onde parou ou baixe seus livros adquiridos.
+            </p>
           </div>
 
           {/* Stats Bar */}
-          <div className="grid grid-cols-3 gap-4 pt-4 border-t border-primary-foreground/15 max-w-xl">
-            <div className="bg-primary-foreground/10 p-3.5 rounded-2xl border border-primary-foreground/10">
+          <div className="grid grid-cols-3 gap-3 sm:gap-4 pt-4 border-t border-primary-foreground/15 max-w-xl">
+            <div className="bg-primary-foreground/10 p-3 rounded-md border border-primary-foreground/10">
               <div className="font-display text-xl md:text-2xl font-bold text-accent">
                 {totalBooks}
               </div>
               <div className="text-xs font-sans text-primary-foreground/70">Total na Coleção</div>
             </div>
-            <div className="bg-primary-foreground/10 p-3.5 rounded-2xl border border-primary-foreground/10">
+            <div className="bg-primary-foreground/10 p-3 rounded-md border border-primary-foreground/10">
               <div className="font-display text-xl md:text-2xl font-bold text-accent">
                 {readingCount}
               </div>
               <div className="text-xs font-sans text-primary-foreground/70">Em Leitura</div>
             </div>
-            <div className="bg-primary-foreground/10 p-3.5 rounded-2xl border border-primary-foreground/10">
+            <div className="bg-primary-foreground/10 p-3 rounded-md border border-primary-foreground/10">
               <div className="font-display text-xl md:text-2xl font-bold text-accent">
                 {purchasedCount}
               </div>
@@ -192,13 +183,13 @@ export function LibraryView({ initialItems, userName }: LibraryViewProps) {
                 return (
                   <Card
                     key={item.id}
-                    className="overflow-hidden border-border hover:shadow-md transition-all duration-300 flex flex-col justify-between rounded-2xl bg-card"
+                    className="overflow-hidden border-border hover:shadow-md transition-all duration-300 flex flex-col justify-between rounded-lg bg-card"
                   >
-                    <div className="p-5 flex gap-4">
+                    <div className="p-4 sm:p-5 flex gap-4">
                       {/* Capa */}
                       <Link
                         href={`/livro/${book.id}`}
-                        className="shrink-0 w-24 aspect-[3/4] rounded-xl overflow-hidden shadow-sm block relative group"
+                        className="shrink-0 w-24 aspect-[3/4] rounded-md overflow-hidden shadow-xs block relative group"
                       >
                         {book.coverUrl ? (
                           <img

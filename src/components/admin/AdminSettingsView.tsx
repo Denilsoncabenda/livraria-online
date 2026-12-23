@@ -209,7 +209,7 @@ export function AdminSettingsView({ initialSlides, initialSettings }: AdminSetti
   return (
     <div className="space-y-6">
       <Tabs defaultValue="banners" className="w-full">
-        <TabsList className="grid grid-cols-2 w-full sm:max-w-md h-auto p-1 bg-secondary/80 rounded-xl gap-1">
+        <TabsList className="grid grid-cols-2 w-full sm:max-w-md h-auto p-1 bg-secondary/80 rounded-md gap-1">
           <TabsTrigger value="banners" className="rounded-lg text-[11px] sm:text-xs font-semibold py-2 px-2 gap-1.5 justify-center">
             <Sparkles className="h-3.5 w-3.5 text-accent shrink-0" />
             <span className="truncate">Vitrine &amp; Banners</span>
@@ -224,7 +224,7 @@ export function AdminSettingsView({ initialSlides, initialSettings }: AdminSetti
         <TabsContent value="banners" className="space-y-6 mt-6 animate-fade-in">
           {/* Live Hero Banner Preview */}
           {activeSlide && (
-            <Card className="rounded-2xl border-border bg-card overflow-hidden">
+            <Card className="rounded-lg border-border bg-card overflow-hidden">
               <CardHeader className="pb-3 border-b border-border/50 flex flex-row items-center justify-between">
                 <div>
                   <CardTitle className="font-display text-sm font-bold flex items-center gap-2">
@@ -250,7 +250,7 @@ export function AdminSettingsView({ initialSlides, initialSettings }: AdminSetti
               </CardHeader>
 
               <CardContent className="p-6">
-                <div className="relative rounded-2xl overflow-hidden bg-[hsl(var(--header-bg))] border border-border p-6 sm:p-8 text-left shadow-lg">
+                <div className="relative rounded-lg overflow-hidden bg-[hsl(var(--header-bg))] border border-border p-6 sm:p-8 text-left shadow-lg">
                   {/* Background Image / Glow */}
                   {activeSlide.imageUrl ? (
                     <div
@@ -318,7 +318,7 @@ export function AdminSettingsView({ initialSlides, initialSettings }: AdminSetti
                   onClick={handleAddSlide}
                   variant="outline"
                   size="sm"
-                  className="rounded-xl text-xs gap-1.5"
+                  className="rounded-md text-xs gap-1.5"
                 >
                   <PlusCircle className="h-4 w-4 text-accent" />
                   Novo Slide
@@ -327,7 +327,7 @@ export function AdminSettingsView({ initialSlides, initialSettings }: AdminSetti
                   onClick={handleSaveBanners}
                   disabled={savingBanners}
                   size="sm"
-                  className="rounded-xl text-xs gap-1.5 bg-primary text-primary-foreground font-semibold"
+                  className="rounded-md text-xs gap-1.5 bg-primary text-primary-foreground font-semibold"
                 >
                   <Save className="h-4 w-4" />
                   {savingBanners ? "Salvando..." : "Salvar Alterações"}
@@ -339,7 +339,7 @@ export function AdminSettingsView({ initialSlides, initialSettings }: AdminSetti
               {heroSlides.map((slide, idx) => (
                 <Card
                   key={slide.id}
-                  className={`rounded-2xl border transition-all ${
+                  className={`rounded-lg border transition-all ${
                     previewIdx === idx
                       ? "border-accent shadow-sm ring-1 ring-accent/30 bg-card"
                       : "border-border bg-card/60"
@@ -414,7 +414,7 @@ export function AdminSettingsView({ initialSlides, initialSettings }: AdminSetti
                     </div>
 
                     {/* Upload da Imagem de Fundo (Upload direto com preview e botão de remoção) */}
-                    <div className="p-4 rounded-xl border border-dashed border-border bg-secondary/30 space-y-3">
+                    <div className="p-4 rounded-md border border-dashed border-border bg-secondary/30 space-y-3">
                       <div className="flex items-center justify-between">
                         <Label className="text-xs font-semibold text-foreground flex items-center gap-2">
                           <ImageIcon className="h-4 w-4 text-accent" />
@@ -432,7 +432,7 @@ export function AdminSettingsView({ initialSlides, initialSettings }: AdminSetti
                       </div>
 
                       {slide.imageUrl ? (
-                        <div className="flex items-center gap-4 p-3 rounded-xl bg-card border border-border">
+                        <div className="flex items-center gap-4 p-3 rounded-md bg-card border border-border">
                           <div className="relative w-24 h-16 rounded-lg overflow-hidden border border-border shrink-0">
                             <img
                               src={slide.imageUrl}
@@ -465,7 +465,7 @@ export function AdminSettingsView({ initialSlides, initialSettings }: AdminSetti
                           </div>
                         </div>
                       ) : (
-                        <div className="flex flex-col items-center justify-center p-4 border border-dashed border-border/80 rounded-xl bg-background/50 text-center space-y-2">
+                        <div className="flex flex-col items-center justify-center p-4 border border-dashed border-border/80 rounded-md bg-background/50 text-center space-y-2">
                           <UploadCloud className="h-6 w-6 text-muted-foreground" />
                           <div className="space-y-0.5">
                             <p className="text-xs font-medium text-foreground">
@@ -487,7 +487,7 @@ export function AdminSettingsView({ initialSlides, initialSettings }: AdminSetti
                           />
                           <Label
                             htmlFor={`banner-file-${idx}`}
-                            className="mt-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-secondary hover:bg-secondary/80 text-foreground cursor-pointer transition-colors border border-border"
+                            className="mt-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-semibold bg-secondary hover:bg-secondary/80 text-foreground cursor-pointer transition-colors border border-border"
                           >
                             <UploadCloud className="h-3.5 w-3.5 text-accent" />
                             {uploadingBannerIdx === idx ? "Carregando..." : "Escolher Imagem"}
@@ -551,7 +551,7 @@ export function AdminSettingsView({ initialSlides, initialSettings }: AdminSetti
         <TabsContent value="general" className="space-y-6 mt-6 animate-fade-in">
           <div className="space-y-6">
             {/* Bloco 1: Tema da Plataforma */}
-            <Card className="rounded-2xl border-border bg-card">
+            <Card className="rounded-lg border-border bg-card">
               <CardHeader className="pb-3 border-b border-border/50">
                 <CardTitle className="font-display text-base font-bold flex items-center gap-2">
                   <Palette className="h-4 w-4 text-accent" />
@@ -573,14 +573,14 @@ export function AdminSettingsView({ initialSlides, initialSettings }: AdminSetti
                         setTheme("light");
                         toast.success("Modo Claro ativado!");
                       }}
-                      className={`flex items-center justify-between p-4 rounded-xl border transition-all text-left group ${
+                      className={`flex items-center justify-between p-4 rounded-md border transition-all text-left group ${
                         theme === "light"
                           ? "border-accent bg-accent/10 ring-2 ring-accent/30 shadow-xs"
                           : "border-border bg-card/60 hover:bg-secondary/60"
                       }`}
                     >
                       <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center">
+                        <div className="h-10 w-10 rounded-md bg-amber-500/10 border border-amber-500/30 flex items-center justify-center">
                           <Sun className="h-5 w-5 text-amber-500" />
                         </div>
                         <div>
@@ -601,14 +601,14 @@ export function AdminSettingsView({ initialSlides, initialSettings }: AdminSetti
                         setTheme("dark");
                         toast.success("Modo Escuro ativado!");
                       }}
-                      className={`flex items-center justify-between p-4 rounded-xl border transition-all text-left group ${
+                      className={`flex items-center justify-between p-4 rounded-md border transition-all text-left group ${
                         theme === "dark"
                           ? "border-accent bg-accent/10 ring-2 ring-accent/30 shadow-xs"
                           : "border-border bg-card/60 hover:bg-secondary/60"
                       }`}
                     >
                       <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center">
+                        <div className="h-10 w-10 rounded-md bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center">
                           <Moon className="h-5 w-5 text-indigo-400" />
                         </div>
                         <div>
@@ -629,7 +629,7 @@ export function AdminSettingsView({ initialSlides, initialSettings }: AdminSetti
 
             {/* Bloco 2: Identidade e Moeda */}
             <form onSubmit={handleSaveGeneralSettings}>
-              <Card className="rounded-2xl border-border bg-card">
+              <Card className="rounded-lg border-border bg-card">
                 <CardHeader className="pb-3 border-b border-border/50">
                   <CardTitle className="font-display text-base font-bold flex items-center gap-2">
                     <Store className="h-4 w-4 text-accent" />
@@ -693,7 +693,7 @@ export function AdminSettingsView({ initialSlides, initialSettings }: AdminSetti
                     </div>
                   </div>
 
-                  <div className="p-4 rounded-xl border border-border bg-secondary/30 flex items-center justify-between">
+                  <div className="p-4 rounded-md border border-border bg-secondary/30 flex items-center justify-between">
                     <div>
                       <p className="text-xs font-semibold text-foreground">Catálogo Público</p>
                       <p className="text-[11px] text-muted-foreground">
@@ -711,7 +711,7 @@ export function AdminSettingsView({ initialSlides, initialSettings }: AdminSetti
                   <Button
                     type="submit"
                     disabled={savingSettings}
-                    className="bg-primary text-primary-foreground font-semibold rounded-xl text-xs gap-2"
+                    className="bg-primary text-primary-foreground font-semibold rounded-md text-xs gap-2"
                   >
                     <Save className="h-4 w-4" />
                     {savingSettings ? "Salvando..." : "Salvar Configurações Gerais"}

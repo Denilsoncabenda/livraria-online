@@ -6,7 +6,7 @@ export default function BookDetailLoading() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
         {/* Cover */}
         <div className="lg:col-span-4">
-          <div className="aspect-[3/4] w-full max-w-sm mx-auto rounded-2xl bg-muted border border-border" />
+          <div className="aspect-[3/4] w-full max-w-sm mx-auto rounded-lg bg-muted border border-border" />
         </div>
 
         {/* Details */}
@@ -31,8 +31,8 @@ export default function BookDetailLoading() {
           </div>
 
           <div className="pt-4 flex flex-wrap gap-3">
-            <div className="h-11 w-44 rounded-xl bg-muted" />
-            <div className="h-11 w-36 rounded-xl bg-muted" />
+            <div className="h-11 w-44 rounded-md bg-muted" />
+            <div className="h-11 w-36 rounded-md bg-muted" />
           </div>
         </div>
       </div>
@@ -42,7 +42,7 @@ export default function BookDetailLoading() {
         <div className="h-6 w-48 rounded bg-muted" />
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="rounded-xl border border-border bg-card overflow-hidden">
+            <div key={i} className="rounded-md border border-border bg-card overflow-hidden">
               <div className="aspect-[3/4] w-full bg-muted" />
               <div className="p-3 space-y-2">
                 <div className="h-4 w-3/4 rounded bg-muted" />

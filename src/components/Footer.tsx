@@ -3,14 +3,17 @@
 import Link from "next/link";
 import { Shield, Sparks as Sparkles, Terminal, ArrowLeft, ShieldCheck } from "iconoir-react";
 import { usePathname } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { useSettings } from "@/components/providers/SettingsProvider";
 
 export function Footer() {
   const pathname = usePathname();
+  const { data: session } = useSession();
   const { settings } = useSettings();
 
-  // Oculta o rodapé completamente nas páginas de autenticação e no painel admin
+  // Oculta o rodapé completamente para utilizadores autenticados, nas páginas de autenticação e no painel admin
   if (
+    session?.user ||
     pathname === "/login" ||
     pathname === "/register" ||
     pathname.startsWith("/admin")

@@ -6,19 +6,19 @@ export default function AdminDashboardLoading() {
           <div className="h-8 w-56 rounded-lg bg-muted" />
           <div className="h-4 w-80 max-w-full rounded bg-muted" />
         </div>
-        <div className="h-10 w-40 rounded-xl bg-muted" />
+        <div className="h-10 w-40 rounded-md bg-muted" />
       </div>
 
-      <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 space-y-4">
+      <div className="rounded-lg border border-border bg-card p-4 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row gap-3 justify-between">
-          <div className="h-10 w-full sm:w-72 rounded-xl bg-muted" />
-          <div className="h-10 w-32 rounded-xl bg-muted" />
+          <div className="h-10 w-full sm:w-72 rounded-md bg-muted" />
+          <div className="h-10 w-32 rounded-md bg-muted" />
         </div>
         <div className="space-y-3 pt-2">
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
-              className="h-14 w-full rounded-xl bg-muted/60 border border-border/40"
+              className="h-14 w-full rounded-md bg-muted/60 border border-border/40"
             />
           ))}
         </div>

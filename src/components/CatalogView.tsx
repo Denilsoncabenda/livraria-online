@@ -166,7 +166,7 @@ export function CatalogView({
           Se tiver imagem configurada pelo Admin: mostra a imagem com overlay editorial
           Se não tiver: usa a cor primária sólida do sistema
       ════════════════════════════════════ */}
-      <section className="relative overflow-hidden rounded-3xl bg-primary text-primary-foreground border border-primary/20 shadow-md">
+      <section className="relative overflow-hidden rounded-lg bg-primary text-primary-foreground border border-primary/20 shadow-sm">
         {/* Imagem de Fundo do Banner (se configurada pelo Admin) */}
         {current.imageUrl && (
           <div className="absolute inset-0 z-0 overflow-hidden">
@@ -211,7 +211,7 @@ export function CatalogView({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="
-                w-full h-11 pl-11 pr-24 rounded-2xl text-sm font-sans
+                w-full h-11 pl-11 pr-24 rounded-md text-sm font-sans
                 bg-primary-foreground/15 border border-primary-foreground/25
                 text-primary-foreground placeholder:text-primary-foreground/55
                 focus:outline-none focus:ring-2 focus:ring-accent/70
@@ -298,7 +298,7 @@ export function CatalogView({
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`px-4 py-2 rounded-xl text-xs font-sans font-medium whitespace-nowrap transition-all flex items-center gap-1.5 ${
+              className={`px-3.5 py-1.5 rounded-md text-xs font-sans font-medium whitespace-nowrap transition-all flex items-center gap-1.5 ${
                 selectedCategory.toLowerCase() === cat.toLowerCase()
                   ? "bg-primary text-primary-foreground shadow-sm font-semibold"
                   : "bg-secondary text-secondary-foreground hover:bg-secondary/70 border border-border"
@@ -317,7 +317,7 @@ export function CatalogView({
               <Filter className="h-3.5 w-3.5" />
               Preço:
             </span>
-            <div className="inline-flex rounded-lg bg-muted p-1 text-xs border border-border">
+            <div className="inline-flex rounded-md bg-muted p-1 text-xs border border-border">
               {(["all", "free", "paid"] as const).map((val) => (
                 <button
                   key={val}
@@ -342,7 +342,7 @@ export function CatalogView({
             <select
               value={sortBy}
               onChange={(e: any) => setSortBy(e.target.value)}
-              className="h-8 rounded-lg border border-border bg-background px-2.5 text-xs text-foreground font-sans focus:outline-none focus:ring-1 focus:ring-primary"
+              className="h-8 rounded-md border border-border bg-background px-2.5 text-xs text-foreground font-sans focus:outline-none focus:ring-1 focus:ring-primary"
             >
               <option value="recent">Mais Recentes</option>
               <option value="title">Título (A-Z)</option>
@@ -365,7 +365,7 @@ export function CatalogView({
 
         {filteredBooks.length === 0 ? (
           /* Estado vazio — usa Alert do Shadcn com ícone flutuante suave */
-          <Alert className="border-dashed border-border rounded-3xl py-12 text-center flex flex-col items-center">
+          <Alert className="border-dashed border-border rounded-lg py-12 text-center flex flex-col items-center">
             <div className="animate-float">
               <BookMarked className="h-10 w-10 text-muted-foreground mb-3 mx-auto" />
             </div>

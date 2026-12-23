@@ -134,7 +134,7 @@ export function AdminBookDetailView({
             <Button
               variant="outline"
               size="sm"
-              className="h-9 gap-1.5 text-xs font-semibold rounded-xl"
+              className="h-9 gap-1.5 text-xs font-semibold rounded-md"
             >
               <Edit3 className="h-4 w-4" />
               Editar Obra
@@ -146,7 +146,7 @@ export function AdminBookDetailView({
             size="sm"
             onClick={handleDelete}
             disabled={deleting}
-            className="h-9 gap-1.5 text-xs font-semibold text-destructive hover:bg-destructive/10 rounded-xl"
+            className="h-9 gap-1.5 text-xs font-semibold text-destructive hover:bg-destructive/10 rounded-md"
           >
             <Trash2 className="h-4 w-4" />
             Excluir
@@ -155,20 +155,20 @@ export function AdminBookDetailView({
       </div>
 
       {/* Main Book Card */}
-      <Card className="rounded-3xl border-border bg-card overflow-hidden shadow-sm">
+      <Card className="rounded-lg border-border bg-card overflow-hidden shadow-xs">
         <CardContent className="p-6 sm:p-8 lg:p-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             {/* Left: Cover Image */}
             <div className="lg:col-span-4 flex flex-col items-center">
-              <div className="relative w-full max-w-[280px] aspect-[3/4] rounded-2xl overflow-hidden shadow-xl border border-border bg-secondary/40 flex items-center justify-center p-2 group">
+              <div className="relative w-full max-w-[280px] aspect-[3/4] rounded-lg overflow-hidden shadow-md border border-border bg-secondary/40 flex items-center justify-center p-2 group">
                 {book.coverUrl ? (
                   <img
                     src={book.coverUrl}
                     alt={book.title}
-                    className="w-full h-full object-cover rounded-xl"
+                    className="w-full h-full object-cover rounded-md"
                   />
                 ) : (
-                  <div className="h-full w-full rounded-xl bg-[hsl(var(--header-bg))] border border-border flex flex-col items-center justify-center p-6 text-center">
+                  <div className="h-full w-full rounded-md bg-[hsl(var(--header-bg))] border border-border flex flex-col items-center justify-center p-6 text-center">
                     <BookOpen className="h-12 w-12 text-accent mb-3" />
                     <span className="font-display text-base font-bold text-[hsl(var(--header-text))] line-clamp-3">
                       {book.title}
@@ -187,7 +187,7 @@ export function AdminBookDetailView({
               </div>
 
               {/* Admin Quick Meta */}
-              <div className="w-full max-w-[280px] mt-5 p-4 rounded-2xl bg-secondary/30 border border-border space-y-2 text-xs font-sans">
+              <div className="w-full max-w-[280px] mt-5 p-4 rounded-lg bg-secondary/30 border border-border space-y-2 text-xs font-sans">
                 <div className="flex justify-between items-center text-muted-foreground">
                   <span>Preço no Catálogo:</span>
                   <span className="font-bold text-accent">

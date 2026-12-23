@@ -140,7 +140,7 @@ export function UserSidebar() {
           }`}
           title={collapsed ? settings.storeName : undefined}
         >
-          <div className="w-9 h-9 rounded-xl overflow-hidden shrink-0 shadow-xs bg-card flex items-center justify-center">
+          <div className="w-9 h-9 rounded-md overflow-hidden shrink-0 shadow-xs bg-card flex items-center justify-center">
             <img
               src="/images/1.jpeg"
               alt="Logo"
@@ -187,7 +187,7 @@ export function UserSidebar() {
       {!collapsed && (
         <div className="px-4 py-3 border-b border-[hsl(var(--border)/0.40)]">
           {session ? (
-            <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-[hsl(var(--accent)/0.12)] border border-[hsl(var(--accent)/0.25)]">
+            <div className="flex items-center gap-2.5 px-3 py-2 rounded-md bg-[hsl(var(--accent)/0.12)] border border-[hsl(var(--accent)/0.25)]">
               <Avatar className="h-8 w-8 shrink-0 border border-[hsl(var(--accent)/0.40)]">
                 <AvatarFallback className="bg-[hsl(var(--accent))] text-[hsl(var(--header-bg))] font-bold text-xs">
                   {userInitials}
@@ -205,13 +205,13 @@ export function UserSidebar() {
           ) : (
             <div className="flex flex-col gap-2">
               <Link href="/login">
-                <button className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-xl font-sans border border-[hsl(var(--header-text)/0.25)] text-[hsl(var(--header-text)/0.90)] hover:bg-[hsl(var(--header-text)/0.08)] transition-colors">
+                <button className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-md font-sans border border-[hsl(var(--header-text)/0.25)] text-[hsl(var(--header-text)/0.90)] hover:bg-[hsl(var(--header-text)/0.08)] transition-colors">
                   <LogIn className="h-3.5 w-3.5" />
                   Entrar
                 </button>
               </Link>
               <Link href="/register">
-                <button className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-bold rounded-xl font-sans bg-[hsl(var(--accent))] text-[hsl(var(--header-bg))] hover:bg-[hsl(var(--accent)/0.88)] shadow-gold-sm transition-all">
+                <button className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-bold rounded-md font-sans bg-[hsl(var(--accent))] text-[hsl(var(--header-bg))] hover:bg-[hsl(var(--accent)/0.88)] shadow-gold-sm transition-all">
                   <UserPlus className="h-3.5 w-3.5" />
                   Cadastrar
                 </button>
@@ -229,7 +229,7 @@ export function UserSidebar() {
             href={item.href}
             title={collapsed ? item.label : undefined}
             className={`
-              flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-sans font-medium transition-all duration-150
+              flex items-center gap-3 px-3 py-2 rounded-md text-sm font-sans font-medium transition-all duration-150
               ${collapsed ? "justify-center px-0" : ""}
               ${
                 item.active
@@ -404,7 +404,7 @@ export function UserSidebar() {
               {/* User Profile Badge */}
               <div className="px-4 py-3 border-b border-[hsl(var(--border)/0.40)]">
                 {session ? (
-                  <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-[hsl(var(--accent)/0.12)] border border-[hsl(var(--accent)/0.25)]">
+                  <div className="flex items-center gap-2.5 px-3 py-2 rounded-md bg-[hsl(var(--accent)/0.12)] border border-[hsl(var(--accent)/0.25)]">
                     <Avatar className="h-8 w-8 shrink-0 border border-[hsl(var(--accent)/0.40)]">
                       <AvatarFallback className="bg-[hsl(var(--accent))] text-[hsl(var(--header-bg))] font-bold text-xs">
                         {userInitials}

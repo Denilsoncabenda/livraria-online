@@ -345,7 +345,7 @@ export function AdminAuditView() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-5">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="p-2.5 rounded-2xl bg-primary/10 text-primary border border-primary/20">
+            <div className="p-2.5 rounded-lg bg-primary/10 text-primary border border-primary/20">
               <ShieldAlert className="h-6 w-6" />
             </div>
             <div>
@@ -363,7 +363,7 @@ export function AdminAuditView() {
             size="sm"
             onClick={fetchLogs}
             disabled={loading}
-            className="gap-1.5 text-xs rounded-xl"
+            className="gap-1.5 text-xs rounded-md"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             Atualizar
@@ -373,7 +373,7 @@ export function AdminAuditView() {
             size="sm"
             onClick={handleExportJson}
             disabled={logs.length === 0}
-            className="gap-1.5 text-xs rounded-xl"
+            className="gap-1.5 text-xs rounded-md"
           >
             <Download className="h-3.5 w-3.5" />
             Exportar
@@ -383,7 +383,7 @@ export function AdminAuditView() {
             size="sm"
             onClick={handleClearLogs}
             disabled={logs.length === 0}
-            className="gap-1.5 text-xs text-destructive hover:text-destructive hover:bg-destructive/10 rounded-xl"
+            className="gap-1.5 text-xs text-destructive hover:text-destructive hover:bg-destructive/10 rounded-md"
           >
             <Trash2 className="h-3.5 w-3.5" />
             Limpar Logs
@@ -393,7 +393,7 @@ export function AdminAuditView() {
 
       {/* Cartões de Métricas */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-        <div className="p-4 rounded-2xl bg-card border border-border/60 shadow-xs space-y-1">
+        <div className="p-4 rounded-lg bg-card border border-border/60 shadow-xs space-y-1">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium">Total de Registos</span>
             <Layers className="h-4 w-4 text-primary" />
@@ -401,7 +401,7 @@ export function AdminAuditView() {
           <p className="text-2xl font-bold font-display">{stats.total}</p>
         </div>
 
-        <div className="p-4 rounded-2xl bg-card border border-border/60 shadow-xs space-y-1">
+        <div className="p-4 rounded-lg bg-card border border-border/60 shadow-xs space-y-1">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium">Logins com Sucesso</span>
             <LogIn className="h-4 w-4 text-emerald-500" />
@@ -409,7 +409,7 @@ export function AdminAuditView() {
           <p className="text-2xl font-bold font-display text-emerald-600">{stats.loginsSuccess}</p>
         </div>
 
-        <div className="p-4 rounded-2xl bg-card border border-border/60 shadow-xs space-y-1">
+        <div className="p-4 rounded-lg bg-card border border-border/60 shadow-xs space-y-1">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium">Falhas de Login</span>
             <AlertTriangle className="h-4 w-4 text-red-500" />
@@ -417,7 +417,7 @@ export function AdminAuditView() {
           <p className="text-2xl font-bold font-display text-red-600">{stats.loginsFailed}</p>
         </div>
 
-        <div className="p-4 rounded-2xl bg-card border border-border/60 shadow-xs space-y-1">
+        <div className="p-4 rounded-lg bg-card border border-border/60 shadow-xs space-y-1">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium">Leituras / Compras</span>
             <BookOpen className="h-4 w-4 text-amber-500" />
@@ -425,7 +425,7 @@ export function AdminAuditView() {
           <p className="text-2xl font-bold font-display text-amber-600">{stats.bookEvents}</p>
         </div>
 
-        <div className="p-4 rounded-2xl bg-card border border-border/60 shadow-xs space-y-1 col-span-2 lg:col-span-1">
+        <div className="p-4 rounded-lg bg-card border border-border/60 shadow-xs space-y-1 col-span-2 lg:col-span-1">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium">IPs Únicos</span>
             <Globe className="h-4 w-4 text-indigo-500" />
@@ -435,14 +435,14 @@ export function AdminAuditView() {
       </div>
 
       {/* Barra de Filtros e Pesquisa */}
-      <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between bg-card p-3 rounded-2xl border border-border/60 shadow-xs">
+      <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between bg-card p-3 rounded-lg border border-border/60 shadow-xs">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Pesquisar por email, nome, cidade, país, IP, dispositivo..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-9 text-xs rounded-xl bg-background"
+            className="pl-9 h-9 text-xs rounded-md bg-background"
           />
         </div>
 
@@ -450,7 +450,7 @@ export function AdminAuditView() {
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="h-9 text-xs rounded-xl border border-input bg-background px-3 font-medium outline-none focus:ring-1 focus:ring-primary"
+            className="h-9 text-xs rounded-md border border-input bg-background px-3 font-medium outline-none focus:ring-1 focus:ring-primary"
           >
             <option value="ALL">Todas as Categorias</option>
             <option value="AUTH">Autenticação (Logins/Saídas)</option>
@@ -461,7 +461,7 @@ export function AdminAuditView() {
           <select
             value={selectedAction}
             onChange={(e) => setSelectedAction(e.target.value)}
-            className="h-9 text-xs rounded-xl border border-input bg-background px-3 font-medium outline-none focus:ring-1 focus:ring-primary"
+            className="h-9 text-xs rounded-md border border-input bg-background px-3 font-medium outline-none focus:ring-1 focus:ring-primary"
           >
             <option value="ALL">Todas as Ações</option>
             <option value="AUTH_LOGIN_SUCCESS">Login Efetuado</option>
@@ -493,12 +493,12 @@ export function AdminAuditView() {
       {/* Lista de Registos de Auditoria */}
       <div className="space-y-3">
         {loading ? (
-          <div className="p-12 text-center bg-card rounded-2xl border border-border/60">
+          <div className="p-12 text-center bg-card rounded-lg border border-border/60">
             <RefreshCw className="h-8 w-8 text-primary animate-spin mx-auto mb-3" />
             <p className="text-sm font-medium text-muted-foreground">Carregando dados de auditoria...</p>
           </div>
         ) : filteredLogs.length === 0 ? (
-          <div className="p-12 text-center bg-card rounded-2xl border border-border/60 space-y-2">
+          <div className="p-12 text-center bg-card rounded-lg border border-border/60 space-y-2">
             <CheckCircle2 className="h-10 w-10 text-muted-foreground/50 mx-auto" />
             <h3 className="text-sm font-semibold">Nenhum evento registrado</h3>
             <p className="text-xs text-muted-foreground max-w-sm mx-auto">
@@ -519,7 +519,7 @@ export function AdminAuditView() {
             return (
               <div
                 key={log.id}
-                className="bg-card rounded-2xl border border-border/60 shadow-xs overflow-hidden transition-all duration-200 hover:border-border"
+                className="bg-card rounded-lg border border-border/60 shadow-xs overflow-hidden transition-all duration-200 hover:border-border"
               >
                 <div
                   onClick={() => setExpandedLogId(isExpanded ? null : (log.id || null))}
@@ -527,7 +527,7 @@ export function AdminAuditView() {
                 >
                   {/* Lado Esquerdo: Ação, Utilizador, Dispositivo e Localização */}
                   <div className="flex items-start gap-3 min-w-0 flex-1">
-                    <div className={`p-2.5 rounded-xl border shrink-0 mt-0.5 lg:mt-0 ${config.color}`}>
+                    <div className={`p-2.5 rounded-md border shrink-0 mt-0.5 lg:mt-0 ${config.color}`}>
                       {config.icon}
                     </div>
 
@@ -604,7 +604,7 @@ export function AdminAuditView() {
                   <div className="px-4 pb-4 pt-2 border-t border-border/40 bg-muted/20 space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 text-xs">
                       {/* Localização com Cidade e País */}
-                      <div className="p-3 rounded-xl bg-background border border-border/50 space-y-1">
+                      <div className="p-3 rounded-md bg-background border border-border/50 space-y-1">
                         <div className="flex items-center gap-1.5 text-primary">
                           <MapPin className="h-3.5 w-3.5" />
                           <span className="text-[10px] uppercase font-bold tracking-wider">Localização de Acesso</span>
@@ -615,7 +615,7 @@ export function AdminAuditView() {
                       </div>
 
                       {/* Dispositivo e Sistema */}
-                      <div className="p-3 rounded-xl bg-background border border-border/50 space-y-1">
+                      <div className="p-3 rounded-md bg-background border border-border/50 space-y-1">
                         <div className="flex items-center gap-1.5 text-muted-foreground">
                           <Laptop className="h-3.5 w-3.5" />
                           <span className="text-[10px] uppercase font-bold tracking-wider">Dispositivo &amp; SO</span>
@@ -626,7 +626,7 @@ export function AdminAuditView() {
                       </div>
 
                       {/* Navegador */}
-                      <div className="p-3 rounded-xl bg-background border border-border/50 space-y-1">
+                      <div className="p-3 rounded-md bg-background border border-border/50 space-y-1">
                         <div className="flex items-center gap-1.5 text-muted-foreground">
                           <Globe className="h-3.5 w-3.5" />
                           <span className="text-[10px] uppercase font-bold tracking-wider">Navegador Web</span>
@@ -637,7 +637,7 @@ export function AdminAuditView() {
                       </div>
 
                       {/* Endereço IP */}
-                      <div className="p-3 rounded-xl bg-background border border-border/50 space-y-1">
+                      <div className="p-3 rounded-md bg-background border border-border/50 space-y-1">
                         <div className="flex items-center justify-between text-muted-foreground">
                           <span className="text-[10px] uppercase font-bold tracking-wider">Endereço IP</span>
                           {log.ip && (
@@ -656,7 +656,7 @@ export function AdminAuditView() {
 
                     {/* Informações Contextuais do Evento em Cartões Limpos */}
                     {log.details && Object.keys(log.details).length > 0 && (
-                      <div className="p-3 rounded-xl bg-background border border-border/50 space-y-2">
+                      <div className="p-3 rounded-md bg-background border border-border/50 space-y-2">
                         <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground block">
                           Informações da Atividade
                         </span>

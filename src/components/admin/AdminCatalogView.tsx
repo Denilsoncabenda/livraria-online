@@ -67,7 +67,7 @@ export function AdminCatalogView({ books, availableCategories }: AdminCatalogVie
   return (
     <div className="space-y-6">
       {/* Header Bar with Search and Filters */}
-      <div className="bg-card border border-border p-4 sm:p-5 rounded-2xl shadow-xs space-y-4">
+      <div className="bg-card border border-border p-4 sm:p-5 rounded-lg shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row items-center gap-3">
           <div className="relative flex-1 w-full">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -76,7 +76,7 @@ export function AdminCatalogView({ books, availableCategories }: AdminCatalogVie
               placeholder="Buscar por título, autor ou gênero..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-10 h-10 bg-background text-sm rounded-xl border-border"
+              className="pl-10 h-10 bg-background text-sm rounded-md border-border"
             />
           </div>
 
@@ -85,7 +85,7 @@ export function AdminCatalogView({ books, availableCategories }: AdminCatalogVie
             <select
               value={selectedFormat}
               onChange={(e: any) => setSelectedFormat(e.target.value)}
-              className="h-10 px-3 text-xs rounded-xl border border-border bg-background text-foreground font-medium shrink-0 focus:outline-none focus:ring-1 focus:ring-primary"
+              className="h-10 px-3 text-xs rounded-md border border-border bg-background text-foreground font-medium shrink-0 focus:outline-none focus:ring-1 focus:ring-primary"
             >
               <option value="ALL">Todos os Formatos</option>
               <option value="PDF">Apenas PDF</option>
@@ -93,7 +93,7 @@ export function AdminCatalogView({ books, availableCategories }: AdminCatalogVie
             </select>
 
             <Link href="/admin" className="shrink-0">
-              <Button size="sm" className="h-10 gap-1.5 rounded-xl bg-primary text-primary-foreground font-semibold">
+              <Button size="sm" className="h-10 gap-1.5 rounded-md bg-primary text-primary-foreground font-semibold">
                 <PlusCircle className="h-4 w-4" />
                 <span className="hidden sm:inline">Novo Livro</span>
               </Button>
@@ -147,9 +147,9 @@ export function AdminCatalogView({ books, availableCategories }: AdminCatalogVie
 
       {/* Books Grid */}
       {filteredBooks.length === 0 ? (
-        <Card className="rounded-2xl border-dashed border-2 border-border p-12 text-center">
+        <Card className="rounded-lg border-dashed border-2 border-border p-12 text-center">
           <div className="max-w-md mx-auto space-y-3">
-            <div className="h-12 w-12 rounded-2xl bg-secondary flex items-center justify-center mx-auto text-muted-foreground">
+            <div className="h-12 w-12 rounded-lg bg-secondary flex items-center justify-center mx-auto text-muted-foreground">
               <BookOpen className="h-6 w-6" />
             </div>
             <h3 className="font-display text-base font-bold text-foreground">
@@ -165,7 +165,7 @@ export function AdminCatalogView({ books, availableCategories }: AdminCatalogVie
           {filteredBooks.map((book) => (
             <Card
               key={book.id}
-              className="rounded-2xl border-border bg-card overflow-hidden hover:border-primary/40 hover:shadow-md transition-all flex flex-col group"
+              className="rounded-lg border-border bg-card overflow-hidden hover:border-primary/40 hover:shadow-md transition-all flex flex-col group"
             >
               {/* Cover Preview Area */}
               <div className="relative aspect-[4/3] overflow-hidden border-b border-border">

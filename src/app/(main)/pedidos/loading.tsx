@@ -10,7 +10,7 @@ export default function OrdersLoading() {
         {Array.from({ length: 4 }).map((_, i) => (
           <div
             key={i}
-            className="rounded-2xl border border-border bg-card p-5 space-y-4"
+            className="rounded-lg border border-border bg-card p-5 space-y-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="space-y-1.5">
@@ -22,7 +22,7 @@ export default function OrdersLoading() {
                 <div className="h-6 w-24 rounded-full bg-muted" />
               </div>
             </div>
-            <div className="h-14 w-full rounded-xl bg-muted/60" />
+            <div className="h-14 w-full rounded-md bg-muted/60" />
             <div className="flex justify-between items-center pt-2 border-t border-border/50">
               <div className="h-4 w-24 rounded bg-muted" />
               <div className="h-9 w-32 rounded-lg bg-muted" />

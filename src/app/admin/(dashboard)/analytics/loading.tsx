@@ -11,14 +11,14 @@ export default function AdminAnalyticsLoading() {
         {Array.from({ length: 4 }).map((_, i) => (
           <div
             key={i}
-            className="rounded-2xl border border-border bg-card p-5 flex items-start justify-between gap-3"
+            className="rounded-lg border border-border bg-card p-5 flex items-start justify-between gap-3"
           >
             <div className="space-y-2 flex-1">
               <div className="h-3 w-24 rounded bg-muted" />
               <div className="h-7 w-28 rounded bg-muted" />
               <div className="h-3 w-32 rounded bg-muted" />
             </div>
-            <div className="h-10 w-10 rounded-xl bg-muted shrink-0" />
+            <div className="h-10 w-10 rounded-md bg-muted shrink-0" />
           </div>
         ))}
       </div>
@@ -28,7 +28,7 @@ export default function AdminAnalyticsLoading() {
         {Array.from({ length: 2 }).map((_, i) => (
           <div
             key={i}
-            className="rounded-2xl border border-border bg-card p-5 space-y-4"
+            className="rounded-lg border border-border bg-card p-5 space-y-4"
           >
             <div className="h-5 w-44 rounded bg-muted" />
             <div className="space-y-3">
@@ -44,7 +44,7 @@ export default function AdminAnalyticsLoading() {
       </div>
 
       {/* Table */}
-      <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
+      <div className="rounded-lg border border-border bg-card p-5 space-y-3">
         <div className="h-5 w-48 rounded bg-muted" />
         {Array.from({ length: 5 }).map((_, i) => (
           <div key={i} className="h-11 w-full rounded-lg bg-muted/60" />
