@@ -11,7 +11,7 @@ export async function PATCH(req: NextRequest) {
   try {
     if (!validateOrigin(req)) return NextResponse.json({ erro: "Origem não permitida" }, { status: 403 });
     const session = await getServerSession(authOptions);
-    if (!session?.user || (session.user as any).role !== "USER") {
+    if (!session?.user) {
       return NextResponse.json({ erro: "Não autorizado" }, { status: 403 });
     }
     const result = await prisma.notification.updateMany({

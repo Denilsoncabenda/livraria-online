@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BellNotification, BookStack, Cart, CheckCircle, InfoCircle, WarningTriangle, XmarkCircle } from "iconoir-react";
+import { BellNotification, BookStack, Cart, Check, CheckCircle, InfoCircle, WarningTriangle, XmarkCircle } from "iconoir-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 interface NotificationItem {
   id: string;
@@ -16,30 +17,32 @@ interface NotificationItem {
   createdAt: string;
 }
 
-export function NotificationBell({ admin = false, collapsed = false }: { admin?: boolean; collapsed?: boolean }) {
+const API = "/api/notifications";
+const CENTER_HREF = "/notificacoes";
+
+export function NotificationBell() {
   const router = useRouter();
-  const base = admin ? "/api/admin/notifications" : "/api/notifications";
-  const centerHref = admin ? "/admin/alertas" : "/notificacoes";
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [open, setOpen] = useState(false);
   const refreshing = useRef(false);
 
   const refresh = useCallback(async () => {
     if (document.visibilityState !== "visible" || refreshing.current) return;
     refreshing.current = true;
     try {
-      const response = await fetch(`${base}?page=1&pageSize=5`, { cache: "no-store" });
+      const response = await fetch(`${API}?page=1&pageSize=5`, { cache: "no-store" });
       if (response.ok) {
         const data = await response.json();
         setItems(data.notifications ?? []);
         setUnreadCount(data.unreadCount ?? 0);
       }
     } catch {
-      // O polling é silencioso; a página completa continua disponível.
+      // Polling silencioso; o centro completo continua disponível.
     } finally {
       refreshing.current = false;
     }
-  }, [base]);
+  }, []);
 
   useEffect(() => {
     void refresh();
@@ -47,78 +50,139 @@ export function NotificationBell({ admin = false, collapsed = false }: { admin?:
     const onVisibilityChange = () => {
       if (document.visibilityState === "visible") void refresh();
     };
+    const onNotificationsUpdated = () => void refresh();
     document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("notifications:updated", onNotificationsUpdated);
     return () => {
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("notifications:updated", onNotificationsUpdated);
     };
   }, [refresh]);
 
-  const openNotification = async (item: NotificationItem) => {
-    if (!item.isRead) {
-      await fetch(`${base}/${encodeURIComponent(item.id)}/read`, { method: "PATCH" });
-      setItems((current) => current.map((notification) => notification.id === item.id ? { ...notification, isRead: true } : notification));
+  const markRead = async (item: NotificationItem) => {
+    if (item.isRead) return true;
+    try {
+      const response = await fetch(`${API}/${encodeURIComponent(item.id)}/read`, { method: "PATCH" });
+      if (!response.ok) {
+        toast.error("Não foi possível actualizar a notificação.");
+        return false;
+      }
+      setItems((current) => current.map((row) => row.id === item.id ? { ...row, isRead: true } : row));
       setUnreadCount((current) => Math.max(0, current - 1));
+      return true;
+    } catch {
+      toast.error("Não foi possível actualizar a notificação.");
+      return false;
     }
-    router.push(item.link || centerHref);
+  };
+
+  const openNotification = async (item: NotificationItem) => {
+    if (!await markRead(item)) return;
+    setOpen(false);
+    router.push(item.link || CENTER_HREF);
   };
 
   const markAllRead = async () => {
-    const response = await fetch(`${base}/read-all`, { method: "PATCH" });
-    if (response.ok) {
+    try {
+      const response = await fetch(`${API}/read-all`, { method: "PATCH" });
+      if (!response.ok) throw new Error();
       setItems((current) => current.map((item) => ({ ...item, isRead: true })));
       setUnreadCount(0);
+      toast.success("Notificações marcadas como lidas.");
+    } catch {
+      toast.error("Não foi possível marcar as notificações como lidas.");
     }
   };
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={(nextOpen) => {
+      setOpen(nextOpen);
+      if (nextOpen) void refresh();
+    }}>
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
           aria-label={`Notificações${unreadCount ? `, ${unreadCount} não lidas` : ""}`}
           title="Notificações"
-          className={`relative h-10 text-[hsl(var(--header-text)/0.85)] hover:text-[hsl(var(--accent))] hover:bg-[hsl(var(--header-text)/0.08)] ${collapsed ? "w-full justify-center px-0" : "w-full justify-start gap-3 px-3"}`}
+          className="relative h-9 w-9 rounded-full p-0 text-[hsl(var(--header-text)/0.82)] hover:bg-[hsl(var(--header-text)/0.08)] hover:text-[hsl(var(--accent))]"
         >
-          <BellNotification className="h-5 w-5 shrink-0" />
-          {!collapsed && <span className="text-sm">Notificações</span>}
-          {unreadCount > 0 && <span className="absolute right-2 top-1 min-w-5 h-5 px-1 rounded-full bg-[hsl(var(--accent))] text-[hsl(var(--header-bg))] text-[10px] font-bold flex items-center justify-center">{unreadCount > 99 ? "99+" : unreadCount}</span>}
+          <BellNotification className="h-[19px] w-[19px]" />
+          {unreadCount > 0 && (
+            <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border border-[hsl(var(--header-bg))] bg-[hsl(var(--accent))] px-1 text-[9px] font-bold leading-none text-[hsl(var(--header-bg))]">
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </span>
+          )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" side="right" className="w-[min(22rem,calc(100vw-2rem))] bg-card border-border p-0">
-        <div className="flex items-center justify-between px-3 py-2">
-          <DropdownMenuLabel className="p-0">Notificações recentes</DropdownMenuLabel>
-          {unreadCount > 0 && <button onClick={() => void markAllRead()} className="text-xs text-primary hover:underline">Marcar todas como lidas</button>}
+      <DropdownMenuContent align="end" side="bottom" sideOffset={8} className="z-[60] max-h-[min(32rem,calc(100dvh-5rem))] w-[min(24rem,calc(100vw-1.5rem))] overflow-y-auto border-border bg-card p-0 shadow-lg">
+        <div className="flex items-center justify-between gap-3 px-3.5 py-3">
+          <div>
+            <DropdownMenuLabel className="p-0 text-sm font-semibold">Notificações</DropdownMenuLabel>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">Actualizações recentes da sua conta</p>
+          </div>
+          {unreadCount > 0 && (
+            <button type="button" onClick={() => void markAllRead()} className="shrink-0 text-[11px] font-medium text-primary hover:underline">
+              Marcar todas como lidas
+            </button>
+          )}
         </div>
         <DropdownMenuSeparator className="my-0" />
-        {items.length ? items.map((item) => (
-          <DropdownMenuItem key={item.id} onSelect={(event) => { event.preventDefault(); void openNotification(item); }} className="flex items-start gap-3 whitespace-normal px-3 py-3 cursor-pointer">
-            <NotificationTypeIcon type={item.type} />
-            <span className="min-w-0 flex-1">
-              <span className={`block text-sm ${item.isRead ? "font-medium" : "font-semibold"}`}>{item.title}</span>
-              <span className="block text-xs text-muted-foreground line-clamp-2 mt-0.5">{item.message}</span>
-              <span className="block text-[10px] text-muted-foreground mt-1">{new Date(item.createdAt).toLocaleString("pt-PT")}</span>
-            </span>
-            {!item.isRead && <span className="mt-1 h-2 w-2 rounded-full bg-[hsl(var(--accent))]" />}
-          </DropdownMenuItem>
-        )) : <p className="px-4 py-6 text-sm text-muted-foreground text-center">Ainda não há notificações.</p>}
+
+        {items.length ? (
+          <div className="max-h-[min(25rem,calc(100dvh-11rem))] overflow-y-auto">
+            {items.map((item) => (
+              <div key={item.id} className={`flex items-start gap-2.5 border-b border-border/70 px-3.5 py-3 last:border-b-0 ${item.isRead ? "" : "bg-primary/[0.035]"}`}>
+                <NotificationTypeIcon type={item.type} className="mt-0.5 h-4 w-4" />
+                <button type="button" onClick={() => void openNotification(item)} className="min-w-0 flex-1 text-left">
+                  <span className="flex items-center gap-1.5">
+                    <span className={`truncate text-xs ${item.isRead ? "font-medium" : "font-semibold"}`}>{item.title}</span>
+                    {!item.isRead && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[hsl(var(--accent))]" />}
+                  </span>
+                  <span className="mt-0.5 block line-clamp-2 text-[11px] leading-snug text-muted-foreground">{item.message}</span>
+                  <time className="mt-1 block text-[10px] text-muted-foreground" dateTime={item.createdAt}>
+                    {new Date(item.createdAt).toLocaleString("pt-PT", { dateStyle: "medium", timeStyle: "short" })}
+                    <span className="ml-1.5">· {item.isRead ? "Lida" : "Não lida"}</span>
+                  </time>
+                </button>
+                {!item.isRead && (
+                  <button
+                    type="button"
+                    onClick={() => void markRead(item)}
+                    aria-label={`Marcar ${item.title} como lida`}
+                    title="Marcar como lida"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-primary"
+                  >
+                    <Check className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="px-4 py-8 text-center">
+            <BellNotification className="mx-auto h-5 w-5 text-muted-foreground/70" />
+            <p className="mt-2 text-xs font-medium">Ainda não há notificações.</p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">As novidades da sua conta aparecerão aqui.</p>
+          </div>
+        )}
+
         <DropdownMenuSeparator className="my-0" />
-        <DropdownMenuItem onSelect={() => router.push(centerHref)} className="justify-center text-sm font-medium text-primary cursor-pointer py-2.5">
-          Ver todo o histórico
-        </DropdownMenuItem>
+        <button type="button" onClick={() => { setOpen(false); router.push(CENTER_HREF); }} className="w-full px-3.5 py-2.5 text-center text-xs font-semibold text-primary hover:bg-secondary/70">
+          Ver todas as notificações
+        </button>
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
-export function NotificationTypeIcon({ type }: { type: string }) {
-  const className = "h-5 w-5 shrink-0 text-primary";
-  if (type === "ORDER_CONFIRMED" || type === "ACCOUNT_REACTIVATED") return <CheckCircle className={`${className} text-emerald-600`} />;
-  if (type === "ORDER_REJECTED" || type === "ORDER_CANCELLED" || type === "ACCOUNT_DEACTIVATED") return <XmarkCircle className={`${className} text-destructive`} />;
-  if (type === "WARNING" || type === "REFUND_COMPLETED") return <WarningTriangle className={`${className} text-[hsl(var(--warning))]`} />;
-  if (type === "BOOK_PUBLISHED") return <BookStack className={className} />;
-  if (type === "ORDER_RECEIVED") return <Cart className={className} />;
-  if (type === "ANNOUNCEMENT") return <BellNotification className={`${className} text-[hsl(var(--accent))]`} />;
-  if (type === "INFO") return <InfoCircle className={className} />;
-  return <BellNotification className={className} />;
+export function NotificationTypeIcon({ type, className = "h-5 w-5" }: { type: string; className?: string }) {
+  const iconClass = `${className} shrink-0 text-primary`;
+  if (type === "ORDER_CONFIRMED" || type === "ACCOUNT_REACTIVATED") return <CheckCircle className={`${iconClass} text-emerald-600 dark:text-emerald-400`} />;
+  if (type === "ORDER_REJECTED" || type === "ORDER_CANCELLED" || type === "ACCOUNT_DEACTIVATED") return <XmarkCircle className={`${iconClass} text-destructive`} />;
+  if (type === "WARNING" || type === "REFUND_COMPLETED") return <WarningTriangle className={`${iconClass} text-[hsl(var(--warning))]`} />;
+  if (type === "BOOK_PUBLISHED") return <BookStack className={iconClass} />;
+  if (type === "ORDER_RECEIVED") return <Cart className={iconClass} />;
+  if (type === "INFO") return <InfoCircle className={iconClass} />;
+  return <BellNotification className={`${iconClass} text-[hsl(var(--accent))]`} />;
 }

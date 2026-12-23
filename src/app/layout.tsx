@@ -5,6 +5,8 @@ import { AuthProvider } from "@/components/providers/AuthProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { SettingsProvider } from "@/components/providers/SettingsProvider";
 import { NavigationProgress } from "@/components/providers/NavigationProgress";
+import { MobileSidebarProvider } from "@/components/providers/MobileSidebarProvider";
+import { Navbar } from "@/components/Navbar";
 import { Toaster } from "@/components/ui/sonner";
 
 export const metadata: Metadata = {
@@ -45,11 +47,14 @@ export default function RootLayout({
         <AuthProvider>
           <ThemeProvider>
             <SettingsProvider>
-              <Suspense fallback={null}>
-                <NavigationProgress />
-              </Suspense>
-              <div className="flex-1 flex flex-col">{children}</div>
-              <Toaster position="top-right" closeButton />
+              <MobileSidebarProvider>
+                <Navbar />
+                <Suspense fallback={null}>
+                  <NavigationProgress />
+                </Suspense>
+                <div className="flex-1 flex flex-col">{children}</div>
+                <Toaster position="top-right" closeButton />
+              </MobileSidebarProvider>
             </SettingsProvider>
           </ThemeProvider>
         </AuthProvider>

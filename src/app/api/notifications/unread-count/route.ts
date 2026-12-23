@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const session = await getServerSession(authOptions);
-    if (!session?.user || (session.user as any).role !== "USER") {
+    if (!session?.user) {
       return NextResponse.json({ erro: "Não autorizado" }, { status: 403 });
     }
     const unreadCount = await prisma.notification.count({

@@ -1,5 +1,5 @@
-import { NotificationCenter } from "@/components/notifications/NotificationCenter";
+import { redirect } from "next/navigation";
 
 export default function AdminAlertsPage() {
-  return <NotificationCenter admin />;
+  redirect("/notificacoes");
 }

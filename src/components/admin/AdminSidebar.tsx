@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useState, useEffect } from "react";
 import {
@@ -11,7 +11,6 @@ import {
   Settings,
   LogOut,
   ShieldCheck,
-  Menu,
   Xmark as X,
   BookStack as Library,
   Group as Users,
@@ -21,7 +20,7 @@ import {
   BellNotification,
 } from "iconoir-react";
 import { useSettings } from "@/components/providers/SettingsProvider";
-import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { useMobileSidebar } from "@/components/providers/MobileSidebarProvider";
 
 interface AdminSidebarProps {
   userName: string;
@@ -71,12 +70,6 @@ const NAV_ITEMS = [
     exact: false,
   },
   {
-    href: "/admin/alertas",
-    label: "Notificações",
-    icon: <BellNotification className="h-5 w-5 shrink-0" />,
-    exact: false,
-  },
-  {
     href: "/admin/configuracoes",
     label: "Configurações",
     icon: <Settings className="h-5 w-5 shrink-0" />,
@@ -92,15 +85,14 @@ const NAV_ITEMS = [
 
 export function AdminSidebar({ userName }: AdminSidebarProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const { settings } = useSettings();
   const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const { isOpen: mobileOpen, close: closeMobile } = useMobileSidebar();
 
   // Fecha o drawer mobile ao mudar de rota
   useEffect(() => {
-    setMobileOpen(false);
-  }, [pathname]);
+    closeMobile();
+  }, [pathname, closeMobile]);
 
   // Bloqueia scroll da página quando drawer mobile estiver aberto
   useEffect(() => {
@@ -223,7 +215,6 @@ export function AdminSidebar({ userName }: AdminSidebarProps) {
       )}
 
       {/* Navigation Links */}
-      <div className="px-2.5 pt-3"><NotificationBell admin collapsed={collapsed} /></div>
       <nav className="flex-1 overflow-y-auto py-4 space-y-1.5 px-2.5">
         {NAV_ITEMS.map((item) => {
           const active = isActive(item);
@@ -270,124 +261,68 @@ export function AdminSidebar({ userName }: AdminSidebarProps) {
   return (
     <>
       {/* Desktop Sidebar */}
-      <div className="hidden lg:flex h-screen sticky top-0 flex-shrink-0">
+      <div className="hidden lg:flex h-[calc(100vh-4rem)] sticky top-16 flex-shrink-0">
         {sidebarContent}
       </div>
 
-      {/* Mobile Header Bar & Drawer (Mobile Only) */}
-      <div className="lg:hidden w-full sticky top-0 z-40 bg-[hsl(var(--header-bg))] border-b border-[hsl(var(--border))]">
-        <div className="flex items-center justify-between h-14 px-4 max-w-full">
-          <Link href="/admin" className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg overflow-hidden shrink-0 border border-[hsl(var(--border)/0.50)] shadow-xs bg-card flex items-center justify-center">
-              <img src="/images/1.jpeg" alt="Logo" className="w-full h-full object-cover" />
-            </div>
-            <div className="min-w-0">
-              <span className="font-display text-sm font-bold text-[hsl(var(--header-text))] truncate block">
-                {storeNameDisplay}
-              </span>
-              <span className="text-[8px] text-[hsl(var(--header-text)/0.50)] uppercase tracking-wider block font-sans -mt-0.5">
-                Admin
-              </span>
-            </div>
-          </Link>
-
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => setMobileOpen(!mobileOpen)}
-              className="h-9 w-9 rounded-xl flex items-center justify-center text-[hsl(var(--header-text))] hover:bg-[hsl(var(--header-text)/0.08)] transition-colors"
-              aria-label={mobileOpen ? "Fechar menu" : "Abrir menu"}
-            >
-              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Slide-out Drawer */}
-        {mobileOpen && (
-          <div
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
-            onClick={() => setMobileOpen(false)}
+      {/* Gaveta m?vel aberta pelo cabe?alho global */}
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200 lg:hidden"
+          onClick={closeMobile}
+        >
+          <aside
+            className="absolute inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-[hsl(var(--border))] bg-[hsl(var(--header-bg))] text-[hsl(var(--header-text))] shadow-2xl animate-in slide-in-from-left duration-200"
+            onClick={(event) => event.stopPropagation()}
           >
-            <div
-              className="absolute left-0 top-0 h-full w-72 max-w-[85vw] bg-[hsl(var(--header-bg))] shadow-2xl flex flex-col z-50 border-r border-[hsl(var(--border))] animate-in slide-in-from-left duration-200"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Drawer Header */}
-              <div className="h-16 px-4 flex items-center justify-between border-b border-[hsl(var(--border)/0.60)]">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg overflow-hidden shrink-0 border border-[hsl(var(--border)/0.50)] shadow-xs bg-card">
-                    <img src="/images/1.jpeg" alt="Logo" className="w-full h-full object-cover" />
-                  </div>
-                  <div>
-                    <span className="font-display text-sm font-bold text-[hsl(var(--header-text))] block leading-none">
-                      {storeNameDisplay}
-                    </span>
-                    <span className="text-[9px] text-[hsl(var(--header-text)/0.55)] uppercase tracking-wider font-sans">
-                      Painel Admin
-                    </span>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setMobileOpen(false)}
-                  className="p-1.5 rounded-lg text-[hsl(var(--header-text)/0.70)] hover:bg-[hsl(var(--header-text)/0.08)]"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
-              {/* Admin Badge */}
-              <div className="px-4 py-3 border-b border-[hsl(var(--border)/0.40)]">
-                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[hsl(var(--accent)/0.12)] border border-[hsl(var(--accent)/0.25)]">
-                  <ShieldCheck className="h-4 w-4 text-[hsl(var(--accent))] shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-[9px] font-sans font-semibold text-[hsl(var(--accent))] uppercase tracking-wider">
-                      Administrador
-                    </p>
-                    <p className="text-xs text-[hsl(var(--header-text))] font-medium truncate">
-                      {userName}
-                    </p>
-                  </div>
+            <div className="flex h-16 items-center justify-between border-b border-[hsl(var(--border)/0.60)] px-4">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <img src="/images/1.jpeg" alt="" className="h-8 w-8 shrink-0 rounded-md object-cover" />
+                <div className="min-w-0">
+                  <span className="block truncate font-display text-sm font-bold">{storeNameDisplay}</span>
+                  <span className="block text-[9px] uppercase tracking-wider text-[hsl(var(--header-text)/0.55)]">Painel Admin</span>
                 </div>
               </div>
+              <button type="button" onClick={closeMobile} aria-label="Fechar menu" className="rounded-md p-1.5 hover:bg-[hsl(var(--header-text)/0.08)]">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
 
-              {/* Navigation Items */}
-              <nav className="flex-1 overflow-y-auto py-3 space-y-1 px-3">
-                {NAV_ITEMS.map((item) => {
-                  const active = isActive(item);
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setMobileOpen(false)}
-                      className={`
-                        flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-sans font-medium transition-all
-                        ${
-                          active
-                            ? "bg-[hsl(var(--accent)/0.18)] text-[hsl(var(--accent))] font-semibold"
-                            : "text-[hsl(var(--header-text)/0.75)] hover:bg-[hsl(var(--header-text)/0.08)] hover:text-[hsl(var(--header-text))]"
-                        }
-                      `}
-                    >
-                      {item.icon}
-                      {item.label}
-                    </Link>
-                  );
-                })}
-              </nav>
-
-              {/* Bottom Actions */}
-              <div className="px-3 pb-5 pt-3 border-t border-[hsl(var(--border)/0.40)] space-y-1.5">
-                <button
-                  onClick={() => signOut({ callbackUrl: "/admin/login" })}
-                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-md text-xs font-sans text-red-300 hover:text-red-200 hover:bg-red-500/15 transition-colors"
-                >
-                  <LogOut className="h-4 w-4" /> Sair da Conta
-                </button>
+            <div className="border-b border-[hsl(var(--border)/0.40)] px-4 py-3">
+              <div className="flex items-center gap-2 rounded-md border border-[hsl(var(--accent)/0.25)] bg-[hsl(var(--accent)/0.10)] px-3 py-2">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-[hsl(var(--accent))]" />
+                <div className="min-w-0">
+                  <p className="text-[9px] font-semibold uppercase tracking-wider text-[hsl(var(--accent))]">Administrador</p>
+                  <p className="truncate text-xs font-medium">{userName}</p>
+                </div>
               </div>
             </div>
-          </div>
-        )}
-      </div>
+
+            <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3">
+              {NAV_ITEMS.map((item) => {
+                const active = isActive(item);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={closeMobile}
+                    className={`flex items-center gap-3 rounded-md px-3.5 py-2.5 text-sm font-medium transition-colors ${active ? "bg-[hsl(var(--accent)/0.16)] text-[hsl(var(--accent))]" : "text-[hsl(var(--header-text)/0.78)] hover:bg-[hsl(var(--header-text)/0.08)]"}`}
+                  >
+                    {item.icon}
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <div className="border-t border-[hsl(var(--border)/0.40)] p-3">
+              <button onClick={() => signOut({ callbackUrl: "/admin/login" })} className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-xs text-red-300 hover:bg-red-500/15">
+                <LogOut className="h-4 w-4" />Sair da conta
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
     </>
   );
 }
