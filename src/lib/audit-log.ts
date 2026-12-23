@@ -33,7 +33,9 @@ export type AuditAction =
   | "ORDER_PAYMENT_CONFIRMED"
   | "ORDER_PAYMENT_REJECTED"
   | "ORDER_CANCELLED"
-  | "ORDER_REFUNDED";
+  | "ORDER_REFUNDED"
+  | "ADMIN_ANNOUNCEMENT_SEND"
+  | "ADMIN_ANNOUNCEMENT_SEND_ALL";
 
 export interface DeviceInfo {
   browser: string;

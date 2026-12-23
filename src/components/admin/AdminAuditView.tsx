@@ -38,6 +38,7 @@ import {
   Check,
   MapPin,
   Laptop,
+  BellNotification,
 } from "iconoir-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -201,6 +202,20 @@ const ACTION_CONFIG: Record<
     color: "text-purple-600 bg-purple-500/10 border-purple-500/20",
     badgeVariant: "outline",
     icon: <RotateCcw className="h-4 w-4 text-purple-600" />,
+    category: "ADMIN",
+  },
+  ADMIN_ANNOUNCEMENT_SEND: {
+    label: "Comunicado individual",
+    color: "text-primary bg-primary/10 border-primary/20",
+    badgeVariant: "default",
+    icon: <BellNotification className="h-4 w-4 text-primary" />,
+    category: "ADMIN",
+  },
+  ADMIN_ANNOUNCEMENT_SEND_ALL: {
+    label: "Comunicado geral",
+    color: "text-amber-700 dark:text-amber-400 bg-amber-500/10 border-amber-500/20",
+    badgeVariant: "outline",
+    icon: <BellNotification className="h-4 w-4 text-amber-600" />,
     category: "ADMIN",
   },
 };

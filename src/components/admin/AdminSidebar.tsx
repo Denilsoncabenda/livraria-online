@@ -18,8 +18,10 @@ import {
   ReportColumns as Receipt,
   NavArrowLeft as ChevronLeft,
   NavArrowRight as ChevronRight,
+  BellNotification,
 } from "iconoir-react";
 import { useSettings } from "@/components/providers/SettingsProvider";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 
 interface AdminSidebarProps {
   userName: string;
@@ -60,6 +62,18 @@ const NAV_ITEMS = [
     href: "/admin/pedidos",
     label: "Pedidos e Vendas",
     icon: <Receipt className="h-5 w-5 shrink-0" />,
+    exact: false,
+  },
+  {
+    href: "/admin/notificacoes",
+    label: "Comunicados",
+    icon: <BellNotification className="h-5 w-5 shrink-0" />,
+    exact: false,
+  },
+  {
+    href: "/admin/alertas",
+    label: "Notificações",
+    icon: <BellNotification className="h-5 w-5 shrink-0" />,
     exact: false,
   },
   {
@@ -209,6 +223,7 @@ export function AdminSidebar({ userName }: AdminSidebarProps) {
       )}
 
       {/* Navigation Links */}
+      <div className="px-2.5 pt-3"><NotificationBell admin collapsed={collapsed} /></div>
       <nav className="flex-1 overflow-y-auto py-4 space-y-1.5 px-2.5">
         {NAV_ITEMS.map((item) => {
           const active = isActive(item);

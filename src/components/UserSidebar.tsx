@@ -18,10 +18,12 @@ import {
   NavArrowRight as ChevronRight,
   LogIn,
   UserPlus,
+  BellNotification,
 } from "iconoir-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { useSettings } from "@/components/providers/SettingsProvider";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 
 export function UserSidebar() {
   const { data: session } = useSession();
@@ -88,6 +90,12 @@ export function UserSidebar() {
             label: "Meus Pedidos",
             icon: <Receipt className="h-5 w-5 shrink-0" />,
             active: pathname.startsWith("/pedidos"),
+          },
+          {
+            href: isAdmin ? "/admin/alertas" : "/notificacoes",
+            label: "Notificações",
+            icon: <BellNotification className="h-5 w-5 shrink-0" />,
+            active: pathname.startsWith(isAdmin ? "/admin/alertas" : "/notificacoes"),
           },
         ]
       : []),
@@ -222,6 +230,7 @@ export function UserSidebar() {
       )}
 
       {/* Navigation Links */}
+      {session && <div className="px-2.5 pt-3"><NotificationBell admin={isAdmin} collapsed={collapsed} /></div>}
       <nav className="flex-1 overflow-y-auto py-4 space-y-1.5 px-2.5">
         {navItems.map((item) => (
           <Link

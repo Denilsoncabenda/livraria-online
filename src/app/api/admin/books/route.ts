@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { validateOrigin, getSafeErrorMessage } from "@/lib/security";
 import { logAudit, extractClientInfo } from "@/lib/audit-log";
+import { buildBookPublishedNotification, notifyActiveUsers } from "@/lib/notifications";
 import {
   FileValidationError,
   buildUniqueFileName,
@@ -87,6 +88,10 @@ export async function POST(req: NextRequest) {
         coverUrl: createdCoverUrl,
       },
     });
+
+    // A aplicação publica todos os livros válidos assim que o registo é criado.
+    // Uma falha nesta tarefa não desfaz o livro já persistido.
+    await notifyActiveUsers((user) => buildBookPublishedNotification(user, book));
 
     // Log de auditoria
     logAudit({

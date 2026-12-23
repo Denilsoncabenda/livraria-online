@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   ReportColumns as Receipt,
   DollarCircle as DollarSign,
@@ -150,6 +150,7 @@ export function AdminOrdersView() {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsData, setDetailsData] = useState<OrderDetailsPayload | null>(null);
+  const openedNotificationOrder = useRef(false);
 
   // Modal de acção administrativa
   const [actionOrder, setActionOrder] = useState<OrderListItem | null>(null);
@@ -231,6 +232,13 @@ export function AdminOrdersView() {
       setDetailsLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (openedNotificationOrder.current) return;
+    openedNotificationOrder.current = true;
+    const orderId = new URLSearchParams(window.location.search).get("orderId");
+    if (orderId) void openDetails(orderId);
+  }, [openDetails]);
 
   const openActionModal = (order: OrderListItem, type: OrderActionType) => {
     setActionOrder(order);

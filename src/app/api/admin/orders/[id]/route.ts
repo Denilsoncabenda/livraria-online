@@ -6,6 +6,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { validateOrigin, getSafeErrorMessage } from "@/lib/security";
 import { logAudit, extractClientInfo, AuditAction } from "@/lib/audit-log";
+import { buildOrderStatusNotification, createNotification } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -194,7 +195,7 @@ export async function PATCH(
       async (tx) => {
         const order = await tx.order.findUnique({
           where: { id: idCheck.data },
-          include: { items: true },
+          include: { items: true, user: { select: { id: true, name: true, email: true } } },
         });
 
         if (!order) {
@@ -346,6 +347,16 @@ export async function PATCH(
             statusHistory: { orderBy: { createdAt: "asc" } },
           },
         });
+
+        const notice = buildOrderStatusNotification({
+          user: order.user,
+          order: { id: updatedOrder.id, orderNumber: updatedOrder.orderNumber },
+          action,
+          orderStatus: updatedOrder.status,
+          paymentStatus: updatedOrder.paymentStatus,
+          reason: reason ?? undefined,
+        });
+        if (notice) await createNotification(tx, notice);
 
         return {
           previousStatus: order.status,

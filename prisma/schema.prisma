@@ -35,6 +35,42 @@ enum PaymentStatus {
   REFUNDED
 }
 
+enum NotificationType {
+  BOOK_PUBLISHED
+  ORDER_RECEIVED
+  ORDER_CONFIRMED
+  ORDER_REJECTED
+  ORDER_CANCELLED
+  REFUND_COMPLETED
+  ACCOUNT_DEACTIVATED
+  ACCOUNT_REACTIVATED
+  INFO
+  WARNING
+  ANNOUNCEMENT
+}
+
+enum AnnouncementType {
+  INFO
+  WARNING
+  ANNOUNCEMENT
+}
+
+enum AnnouncementAudience {
+  ALL_ACTIVE
+  SINGLE_USER
+}
+
+enum NotificationChannel {
+  EMAIL
+}
+
+enum DeliveryStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+}
+
 model User {
   id        String     @id @default(cuid())
   name      String
@@ -47,6 +83,8 @@ model User {
 
   library   UserBook[]
   orders    Order[]
+  notifications Notification[]
+  announcementsSent NotificationAnnouncement[] @relation("AnnouncementAdmin")
 
   @@map("users")
 }
@@ -179,4 +217,70 @@ model OrderStatusHistory {
 
   @@index([orderId, createdAt])
   @@map("order_status_history")
+}
+
+model NotificationAnnouncement {
+  id           String               @id @default(cuid())
+  adminId      String
+  idempotencyKey String             @db.VarChar(191)
+  title        String               @db.VarChar(191)
+  message      String               @db.Text
+  type         AnnouncementType
+  audienceType AnnouncementAudience
+  createdAt    DateTime             @default(now())
+
+  admin        User                 @relation("AnnouncementAdmin", fields: [adminId], references: [id], onDelete: Restrict)
+  notifications Notification[]
+
+  @@index([adminId, createdAt])
+  @@index([createdAt])
+  @@unique([adminId, idempotencyKey])
+  @@map("notification_announcements")
+}
+
+model Notification {
+  id             String                   @id @default(cuid())
+  userId         String
+  title          String?                  @db.VarChar(191)
+  message        String?                  @db.Text
+  type           NotificationType
+  isRead         Boolean                  @default(false)
+  readAt         DateTime?
+  link           String?                  @db.VarChar(500)
+  metadata       Json?
+  eventKey       String?                  @db.VarChar(191)
+  announcementId String?
+  createdAt      DateTime                 @default(now())
+
+  user           User                     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  announcement   NotificationAnnouncement? @relation(fields: [announcementId], references: [id], onDelete: Restrict)
+  emailDelivery  NotificationDelivery?
+
+  @@unique([userId, eventKey])
+  @@index([userId, isRead, createdAt])
+  @@index([userId, createdAt])
+  @@index([announcementId, createdAt])
+  @@map("notifications")
+}
+
+model NotificationDelivery {
+  id                String             @id @default(cuid())
+  notificationId    String
+  channel           NotificationChannel @default(EMAIL)
+  status            DeliveryStatus     @default(PENDING)
+  recipientEmail    String             @db.VarChar(191)
+  attempts          Int                @default(0)
+  lastAttemptAt     DateTime?
+  nextAttemptAt     DateTime           @default(now())
+  sentAt            DateTime?
+  errorMessage      String?            @db.Text
+  providerMessageId String?            @db.VarChar(191)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  notification      Notification       @relation(fields: [notificationId], references: [id], onDelete: Restrict)
+
+  @@unique([notificationId])
+  @@index([status, nextAttemptAt, createdAt])
+  @@map("notification_deliveries")
 }

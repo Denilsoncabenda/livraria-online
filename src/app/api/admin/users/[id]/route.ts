@@ -6,6 +6,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { validateOrigin, getSafeErrorMessage } from "@/lib/security";
 import { logAudit, extractClientInfo } from "@/lib/audit-log";
+import { buildAccountStatusNotification, notifyUserSafely } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -255,6 +256,10 @@ export async function PATCH(
     );
 
     const { previous, updated } = result;
+
+    if (previous.isActive !== updated.isActive) {
+      await notifyUserSafely(buildAccountStatusNotification(updated, updated.isActive, updated.updatedAt.getTime()));
+    }
 
     if (previous.isActive !== updated.isActive) {
       await logAudit({

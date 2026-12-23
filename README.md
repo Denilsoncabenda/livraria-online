@@ -62,6 +62,14 @@ storage/
 - Confirme que a variavel `BLOB_READ_WRITE_TOKEN` foi adicionada nas variaveis de ambiente do projeto e faca um novo deploy.
 - Sem `BLOB_READ_WRITE_TOKEN`, o upload em producao retorna um erro de configuracao em vez de tentar gravar em `storage/books`.
 
+## Notificacoes e e-mail
+
+- As notificacoes internas ficam guardadas no MySQL e aparecem no centro de notificacoes do utilizador ou administrador.
+- Os e-mails ficam numa outbox persistente. O processador pode ser executado em `/api/internal/notification-deliveries` com `Authorization: Bearer <CRON_SECRET>` ou manualmente no painel administrativo.
+- Para envio real, configure `RESEND_API_KEY`, `RESEND_FROM_EMAIL` com um remetente de dominio verificado e `CRON_SECRET`. Sem estas variaveis, as notificacoes internas continuam disponiveis e as entregas mostram falha/pendencia.
+- Configure um agendador externo para chamar o endpoint a cada minuto; cada execucao processa ate 25 entregas e repete falhas com atraso progressivo.
+- A migration `20261223120000_add_notifications_and_outbox` e aditiva. Aplique-a no banco local de desenvolvimento antes de usar o sistema.
+
 ## Proximos passos sugeridos
 
 - [ ] Implementar paginas de login/registro (`(auth)/login`, `(auth)/register`)

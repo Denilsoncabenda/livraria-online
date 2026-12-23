@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { getStoredSettings } from "./settings";
 import { logAudit, DeviceInfo } from "./audit-log";
+import { buildOrderReceivedNotification, buildOrderStatusNotification, createNotification } from "./notifications";
 
 export class OrderDomainError extends Error {
   status: number;
@@ -208,6 +209,32 @@ export async function createOrderForUser(input: CreateOrderInput) {
             },
           });
         }
+      }
+
+      const activeAdmins = await tx.user.findMany({
+        where: { role: "ADMIN", isActive: true },
+        select: { id: true, email: true },
+      });
+      for (const admin of activeAdmins) {
+        await createNotification(tx, buildOrderReceivedNotification(admin, {
+          id: createdOrder.id,
+          orderNumber: createdOrder.orderNumber,
+          currency: createdOrder.currency,
+          totalAmount: Number(createdOrder.totalAmount),
+          status: createdOrder.status,
+        }, dbUser.name));
+      }
+
+      // Pedidos gratuitos já são COMPLETED/PAID e ficam disponíveis na biblioteca nesta transacção.
+      if (isFreeOrder) {
+        const completedNotice = buildOrderStatusNotification({
+          user: dbUser,
+          order: { id: createdOrder.id, orderNumber: createdOrder.orderNumber },
+          action: "CONFIRM_PAYMENT",
+          orderStatus: createdOrder.status,
+          paymentStatus: createdOrder.paymentStatus,
+        });
+        if (completedNotice) await createNotification(tx, completedNotice);
       }
 
       return { order: createdOrder, idempotent: false };
