@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, Bookmark } from "lucide-react";
+import { OpenBook as BookOpen, Bookmark } from "iconoir-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { toast } from "sonner";
 import { formatCurrency } from "@/lib/utils";
 import { useState } from "react";
 import { useSession } from "next-auth/react";
@@ -54,22 +54,16 @@ export function BookCard({
   const { settings } = useSettings();
   const [saved, setSaved] = useState(isSaved);
   const [saving, setSaving] = useState(false);
-  const [alert, setAlert] = useState<{ type: "success" | "error" | "info"; message: string } | null>(null);
 
   const numPrice = typeof price === "number" ? price : Number(price);
   const isFree = isNaN(numPrice) || numPrice === 0;
-
-  const showAlert = (type: "success" | "error" | "info", message: string) => {
-    setAlert({ type, message });
-    setTimeout(() => setAlert(null), 3000);
-  };
 
   const handleSave = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
 
     if (!session) {
-      showAlert("info", "Faça login para salvar livros na sua biblioteca.");
+      toast.info("Faça login para salvar livros na sua biblioteca.");
       return;
     }
 
@@ -85,12 +79,12 @@ export function BookCard({
         const nextSaved = !saved;
         setSaved(nextSaved);
         if (onSaveToggle) onSaveToggle(id, nextSaved);
-        showAlert("success", nextSaved ? "Livro salvo na sua biblioteca!" : "Livro removido da biblioteca.");
+        toast.success(nextSaved ? "Livro salvo na sua biblioteca!" : "Livro removido da biblioteca.");
       } else {
-        showAlert("error", "Não foi possível atualizar a biblioteca.");
+        toast.error("Não foi possível atualizar a biblioteca.");
       }
     } catch {
-      showAlert("error", "Erro de conexão. Tente novamente.");
+      toast.error("Erro de conexão. Tente novamente.");
     } finally {
       setSaving(false);
     }
@@ -99,24 +93,7 @@ export function BookCard({
   const coverClass = getCoverClass(title);
 
   return (
-    <Card className="group flex flex-col overflow-hidden border border-border hover:border-primary/30 hover:shadow-lg transition-all duration-300 rounded-2xl bg-card">
-
-      {/* Notificação inline usando Alert do Shadcn */}
-      {alert && (
-        <Alert
-          className={`mx-2 mt-2 py-2 text-xs border ${
-            alert.type === "success"
-              ? "border-accent/40 bg-accent/10 text-foreground"
-              : alert.type === "error"
-              ? "border-destructive/40 bg-destructive/10 text-destructive"
-              : "border-primary/30 bg-primary/10 text-foreground"
-          }`}
-        >
-          <AlertDescription className="text-xs leading-tight">
-            {alert.message}
-          </AlertDescription>
-        </Alert>
-      )}
+    <Card className="group flex flex-col overflow-hidden border border-border hover:border-primary/30 hover:shadow-lg transition-all duration-300 bg-card">
 
       {/* ── CAPA DO LIVRO ── */}
       <Link href={`/livro/${id}`} className="block relative aspect-[3/4] overflow-hidden">
@@ -134,7 +111,7 @@ export function BookCard({
               <span className="text-[10px] tracking-widest font-sans uppercase opacity-70">
                 {category || "E-BOOK"}
               </span>
-              <div className="h-7 w-7 rounded-full bg-black/15 flex items-center justify-center">
+              <div className="h-7 w-7  bg-black/15 flex items-center justify-center">
                 <BookOpen className="h-3.5 w-3.5 opacity-80" />
               </div>
             </div>
@@ -165,13 +142,16 @@ export function BookCard({
           onClick={handleSave}
           disabled={saving}
           aria-label={saved ? "Remover dos salvos" : "Salvar na biblioteca"}
-          className={`absolute top-2.5 right-2.5 h-8 w-8 rounded-full backdrop-blur-md flex items-center justify-center transition-all shadow-md z-10 ${
-            saved
-              ? "bg-accent text-accent-foreground hover:brightness-90"
-              : "bg-background/80 text-foreground hover:bg-background hover:scale-110"
-          }`}
+          className={`absolute top-2.5 right-2.5 h-8 w-8 rounded-full backdrop-blur-md flex items-center justify-center transition-all shadow-md z-10 disabled:opacity-70 disabled:cursor-wait ${saved
+            ? "bg-accent text-accent-foreground hover:brightness-90"
+            : "bg-background/80 text-foreground hover:bg-background hover:scale-110"
+            }`}
         >
-          <Bookmark className={`h-4 w-4 ${saved ? "fill-current" : ""}`} />
+          {saving ? (
+            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+          ) : (
+            <Bookmark className={`h-4 w-4 ${saved ? "fill-current" : ""}`} />
+          )}
         </button>
 
         {/* Badge de adquirido */}

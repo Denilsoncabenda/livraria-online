@@ -3,12 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
-  BookOpen,
+  OpenBook as BookOpen,
   Download,
-  Library,
-  Trash2,
+  BookStack as Library,
+  Trash as Trash2,
   Compass,
-} from "lucide-react";
+} from "iconoir-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -304,7 +304,11 @@ export function LibraryView({ initialItems, userName }: LibraryViewProps) {
                         className="h-8 w-8 text-muted-foreground hover:text-destructive-foreground hover:bg-destructive"
                         title="Remover da biblioteca"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        {removingId === book.id ? (
+                          <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                        ) : (
+                          <Trash2 className="h-3.5 w-3.5" />
+                        )}
                       </Button>
                     </div>
                   </Card>

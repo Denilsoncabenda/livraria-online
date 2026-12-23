@@ -5,17 +5,17 @@ import Link from "next/link";
 import {
   Search,
   Filter,
-  BookOpen,
+  OpenBook as BookOpen,
   Download,
   Eye,
-  FileText,
+  Page as FileText,
   PlusCircle,
-  Tag,
-  Layers,
-  Sparkles,
-  ExternalLink,
-  ChevronRight,
-} from "lucide-react";
+  Label as Tag,
+  MultiplePages as Layers,
+  Sparks as Sparkles,
+  OpenNewWindow as ExternalLink,
+  NavArrowRight as ChevronRight,
+} from "iconoir-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";

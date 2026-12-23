@@ -1,13 +1,12 @@
 export const dynamic = "force-dynamic";
-import { getServerSession } from "next-auth";
+import { getCachedSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Receipt, BookOpen, Clock, CheckCircle2, XCircle } from "lucide-react";
+import { ReportColumns as Receipt, OpenBook as BookOpen, Clock, CheckCircle as CheckCircle2, XmarkCircle as XCircle } from "iconoir-react";
 import { formatCurrency } from "@/lib/utils";
 import type { Metadata } from "next";
 
@@ -23,7 +22,7 @@ const ORDER_STATUS_PT: Record<string, string> = {
 };
 
 export default async function ClientOrdersPage() {
-  const session = await getServerSession(authOptions);
+  const session = await getCachedSession();
   if (!session?.user) {
     redirect("/login?callbackUrl=/pedidos");
   }

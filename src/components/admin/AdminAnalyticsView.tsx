@@ -1,17 +1,18 @@
 "use client";
 
 import { useMemo } from "react";
+import { useRouter } from "next/navigation";
 import {
-  TrendingUp,
-  Users,
-  BookOpen,
+  GraphUp as TrendingUp,
+  Group as Users,
+  OpenBook as BookOpen,
   ShoppingBag,
   Bookmark,
-  DollarSign,
-  Award,
-  Tag,
+  DollarCircle as DollarSign,
+  Medal as Award,
+  Label as Tag,
   Clock,
-} from "lucide-react";
+} from "iconoir-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils";
@@ -188,6 +189,7 @@ export function AdminAnalyticsView({
   categoryData,
   recentBooks,
 }: AdminAnalyticsViewProps) {
+  const router = useRouter();
   const { settings } = useSettings();
   const maxPurchased = useMemo(
     () => Math.max(...topPurchased.map((b) => b.count), 1),
@@ -356,7 +358,7 @@ export function AdminAnalyticsView({
                   {recentBooks.map((book) => (
                     <tr
                       key={book.id}
-                      onClick={() => window.location.href = `/admin/livro/${book.id}`}
+                      onClick={() => router.push(`/admin/livro/${book.id}`)}
                       className="hover:bg-accent/10 cursor-pointer transition-all group"
                       title="Clique para ver os detalhes deste livro"
                     >

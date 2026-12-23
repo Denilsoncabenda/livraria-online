@@ -5,16 +5,16 @@ import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { useState } from "react";
 import {
-  BookOpen,
-  Library,
-  Receipt,
+  OpenBook as BookOpen,
+  BookStack as Library,
+  ReportColumns as Receipt,
   LogOut,
   ShieldCheck,
   Menu,
-  X,
-  Sun,
-  Moon,
-} from "lucide-react";
+  Xmark as X,
+  SunLight as Sun,
+  HalfMoon as Moon,
+} from "iconoir-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -45,11 +45,11 @@ export function Navbar() {
 
   const userInitials = user?.name
     ? user.name
-        .split(" ")
-        .map((n: string) => n[0])
-        .slice(0, 2)
-        .join("")
-        .toUpperCase()
+      .split(" ")
+      .map((n: string) => n[0])
+      .slice(0, 2)
+      .join("")
+      .toUpperCase()
     : "U";
 
   return (
@@ -61,7 +61,7 @@ export function Navbar() {
           <img
             src="/images/1.jpeg"
             alt="Livraria Online"
-            className="h-9 w-9 rounded-lg object-cover shadow-sm group-hover:scale-105 transition-transform duration-200"
+            className="h-9 w-9 object-cover shadow-sm group-hover:scale-105 transition-transform duration-200"
           />
           <div className="flex flex-col">
             <span className="font-display text-lg font-bold tracking-tight leading-none text-[hsl(var(--header-text))]">

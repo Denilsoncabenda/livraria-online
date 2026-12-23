@@ -1,10 +1,10 @@
 import "./globals.css";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { SettingsProvider } from "@/components/providers/SettingsProvider";
-import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
+import { NavigationProgress } from "@/components/providers/NavigationProgress";
 import { Toaster } from "@/components/ui/sonner";
 
 export const metadata: Metadata = {
@@ -45,9 +45,10 @@ export default function RootLayout({
         <AuthProvider>
           <ThemeProvider>
             <SettingsProvider>
-              <Navbar />
+              <Suspense fallback={null}>
+                <NavigationProgress />
+              </Suspense>
               <div className="flex-1 flex flex-col">{children}</div>
-              <Footer />
               <Toaster position="top-right" closeButton />
             </SettingsProvider>
           </ThemeProvider>

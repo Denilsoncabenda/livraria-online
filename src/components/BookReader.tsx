@@ -5,23 +5,23 @@ import Link from "next/link";
 import { Document, Page, pdfjs } from "react-pdf";
 import {
   ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
+  NavArrowLeft as ChevronLeft,
+  NavArrowRight as ChevronRight,
   ZoomIn,
   ZoomOut,
-  Maximize2,
-  Minimize2,
-  Moon,
-  Sun,
-  BookOpen,
+  Expand as Maximize2,
+  Collapse as Minimize2,
+  HalfMoon as Moon,
+  SunLight as Sun,
+  OpenBook as BookOpen,
   Bookmark,
-  Library,
-  FileText,
-  AlertCircle,
-  RefreshCw,
+  BookStack as Library,
+  Page as FileText,
+  WarningCircle as AlertCircle,
+  Refresh as RefreshCw,
   ShoppingBag,
   Lock,
-} from "lucide-react";
+} from "iconoir-react";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/components/providers/ThemeProvider";
 

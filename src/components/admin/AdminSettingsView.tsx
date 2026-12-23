@@ -2,20 +2,20 @@
 
 import { useState, useRef } from "react";
 import {
-  Sliders,
-  Sparkles,
-  Save,
+  ControlSlider as Sliders,
+  Sparks as Sparkles,
+  FloppyDisk as Save,
   PlusCircle,
-  Trash2,
-  Image as ImageIcon,
-  UploadCloud,
-  X,
+  Trash as Trash2,
+  MediaImage as ImageIcon,
+  CloudUpload as UploadCloud,
+  Xmark as X,
   Check,
-  Store,
-  Sun,
-  Moon,
+  Shop as Store,
+  SunLight as Sun,
+  HalfMoon as Moon,
   Palette,
-} from "lucide-react";
+} from "iconoir-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

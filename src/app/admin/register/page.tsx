@@ -8,10 +8,9 @@ import {
   Mail,
   User,
   ArrowRight,
-  AlertCircle,
   ShieldCheck,
   UserPlus,
-} from "lucide-react";
+} from "iconoir-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,7 +22,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { signIn } from "next-auth/react";
@@ -36,20 +34,18 @@ export default function AdminRegisterPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [adminSecret, setAdminSecret] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
 
     if (password !== confirmPassword) {
-      setError("As senhas informadas não coincidem.");
+      toast.error("As senhas informadas não coincidem.");
       return;
     }
 
-    if (password.length < 6) {
-      setError("A senha deve ter pelo menos 6 caracteres.");
+    if (password.length < 10) {
+      toast.error("A senha de administrador deve ter pelo menos 10 caracteres.");
       return;
     }
 
@@ -65,8 +61,9 @@ export default function AdminRegisterPage() {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.erro || "Erro ao registrar administrador.");
-        toast.error("Erro no cadastro", { description: data.erro });
+        toast.error("Erro no cadastro", {
+          description: data.erro || "Erro ao registrar administrador.",
+        });
         setLoading(false);
         return;
       }
@@ -88,8 +85,8 @@ export default function AdminRegisterPage() {
       } else {
         router.push("/admin/login");
       }
-    } catch (err) {
-      setError("Ocorreu um erro ao conectar com o servidor.");
+    } catch {
+      toast.error("Ocorreu um erro ao conectar com o servidor.");
       setLoading(false);
     }
   };
@@ -131,14 +128,6 @@ export default function AdminRegisterPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {error && (
-              <Alert variant="destructive" className="mb-4">
-                <AlertCircle className="h-4 w-4" />
-                <AlertTitle className="text-xs font-semibold">Falha no Cadastro</AlertTitle>
-                <AlertDescription className="text-xs">{error}</AlertDescription>
-              </Alert>
-            )}
-
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="name" className="text-xs font-semibold">Nome Completo</Label>

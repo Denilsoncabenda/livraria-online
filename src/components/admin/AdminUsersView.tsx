@@ -2,22 +2,22 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import {
-  Users,
+  Group as Users,
   ShieldCheck,
-  UserCheck,
-  UserX,
+  UserBadgeCheck as UserCheck,
+  UserXmark as UserX,
   Search,
-  RefreshCw,
+  Refresh as RefreshCw,
   Eye,
-  BookOpen,
-  ChevronLeft,
-  ChevronRight,
+  OpenBook as BookOpen,
+  NavArrowLeft as ChevronLeft,
+  NavArrowRight as ChevronRight,
   Clock,
   ShieldAlert,
-  UserCog,
-  CheckCircle2,
-  Ban,
-} from "lucide-react";
+  UserCrown as UserCog,
+  CheckCircle as CheckCircle2,
+  Prohibition as Ban,
+} from "iconoir-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";

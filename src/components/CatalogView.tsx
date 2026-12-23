@@ -5,15 +5,14 @@ import { BookCard } from "@/components/BookCard";
 import {
   Search,
   Filter,
-  BookOpen,
-  Layers,
-  ArrowUpDown,
-  BookMarked,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+  OpenBook as BookOpen,
+  MultiplePages as Layers,
+  ArrowSeparateVertical as ArrowUpDown,
+  BookmarkBook as BookMarked,
+  NavArrowLeft as ChevronLeft,
+  NavArrowRight as ChevronRight,
+} from "iconoir-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { HeroSlide } from "@/lib/types/banners";
 
@@ -45,7 +44,7 @@ const DEFAULT_SLIDES: HeroSlide[] = [
     headline: "Descubra mundos extraordinários e expanda o seu conhecimento.",
     sub: "Acesse livros completos em PDF, leia directamente no navegador e sincronize o progresso na sua biblioteca pessoal.",
     imageUrl: null,
-    stat1: { value: "PDF & EPUB", label: "Formatos Aceitos" },
+    stat1: { value: "PDF", label: "Formatos Aceitos" },
     stat2: { value: "100%", label: "Leitura Online" },
   },
   {
@@ -182,7 +181,7 @@ export function CatalogView({
         {/* Conteúdo do Slide */}
         <div className="relative z-10 min-h-[300px] md:min-h-[340px] px-8 md:px-14 py-10 md:py-14">
           {/* Eyebrow */}
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-foreground/10 border border-primary-foreground/20 text-xs font-sans font-medium mb-4 select-none backdrop-blur-xs">
+          <div className="inline-flex items-center gap-2 px-3 py-1  bg-primary-foreground/10 border border-primary-foreground/20 text-xs font-sans font-medium mb-4 select-none backdrop-blur-xs">
             <BookOpen className="h-3.5 w-3.5 text-accent" />
             <span className="text-accent">{current.eyebrow}</span>
           </div>
@@ -222,7 +221,7 @@ export function CatalogView({
             {search && (
               <button
                 onClick={() => setSearch("")}
-                className="absolute right-3 text-xs px-2 py-1 rounded-md bg-primary-foreground/15 text-primary-foreground/80 hover:text-primary-foreground transition-colors"
+                className="absolute right-3 text-xs px-2 py-1 rounded-full  bg-primary-foreground/15 text-destructive hover:text-primary-foreground transition-colors"
               >
                 Limpar
               </button>
@@ -305,7 +304,7 @@ export function CatalogView({
                   : "bg-secondary text-secondary-foreground hover:bg-secondary/70 border border-border"
               }`}
             >
-              {cat === "Todos" && <Layers className="h-3.5 w-3.5" />}
+              {cat === "Todos"}
               {cat}
             </button>
           ))}
@@ -361,9 +360,6 @@ export function CatalogView({
         <div className="flex items-center justify-between">
           <h2 className="font-display text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
             Livros em Destaque
-            <Badge variant="secondary" className="text-xs font-sans font-normal">
-              {filteredBooks.length} {filteredBooks.length === 1 ? "título" : "títulos"}
-            </Badge>
           </h2>
         </div>
 

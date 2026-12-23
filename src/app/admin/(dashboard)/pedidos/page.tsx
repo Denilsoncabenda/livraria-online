@@ -1,7 +1,6 @@
 export const dynamic = "force-dynamic";
-import { getServerSession } from "next-auth";
+import { getCachedSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import { authOptions } from "@/lib/auth";
 import { AdminOrdersView } from "@/components/admin/AdminOrdersView";
 import type { Metadata } from "next";
 
@@ -13,7 +12,7 @@ export const metadata: Metadata = {
 export const revalidate = 0;
 
 export default async function AdminPedidosPage() {
-  const session = await getServerSession(authOptions);
+  const session = await getCachedSession();
 
   if (!session?.user) {
     redirect("/admin/login");

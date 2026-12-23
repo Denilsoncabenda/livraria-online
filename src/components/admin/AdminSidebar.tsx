@@ -5,20 +5,20 @@ import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useState, useEffect } from "react";
 import {
-  BookPlus,
-  BookOpen,
-  BarChart3,
+  Book as BookPlus,
+  OpenBook as BookOpen,
+  StatsReport as BarChart3,
   Settings,
   LogOut,
   ShieldCheck,
   Menu,
-  X,
-  Library,
-  Users,
-  Receipt,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+  Xmark as X,
+  BookStack as Library,
+  Group as Users,
+  ReportColumns as Receipt,
+  NavArrowLeft as ChevronLeft,
+  NavArrowRight as ChevronRight,
+} from "iconoir-react";
 import { useSettings } from "@/components/providers/SettingsProvider";
 
 interface AdminSidebarProps {

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Shield, Sparkles, Terminal, ArrowLeft, ShieldCheck } from "lucide-react";
+import { Shield, Sparks as Sparkles, Terminal, ArrowLeft, ShieldCheck } from "iconoir-react";
 import { usePathname } from "next/navigation";
 import { useSettings } from "@/components/providers/SettingsProvider";
 

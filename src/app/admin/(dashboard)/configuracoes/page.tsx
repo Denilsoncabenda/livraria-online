@@ -1,6 +1,5 @@
 export const dynamic = "force-dynamic";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { getCachedSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { getStoredBanners } from "@/lib/banners";
 import { getStoredSettings } from "@/lib/settings";
@@ -14,7 +13,7 @@ export const metadata: Metadata = {
 export const revalidate = 0;
 
 export default async function AdminConfiguracoesPage() {
-  const session = await getServerSession(authOptions);
+  const session = await getCachedSession();
 
   if (!session?.user) {
     redirect("/admin/login");
@@ -25,8 +24,10 @@ export default async function AdminConfiguracoesPage() {
     redirect("/biblioteca");
   }
 
-  const heroSlides = await getStoredBanners();
-  const settings = await getStoredSettings();
+  const [heroSlides, settings] = await Promise.all([
+    getStoredBanners(),
+    getStoredSettings(),
+  ]);
 
   return (
     <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl w-full mx-auto">

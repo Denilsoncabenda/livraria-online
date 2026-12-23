@@ -8,10 +8,9 @@ import {
   Lock,
   Mail,
   ArrowRight,
-  AlertCircle,
   ShieldCheck,
-  UserCheck,
-} from "lucide-react";
+  UserBadgeCheck as UserCheck,
+} from "iconoir-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,7 +22,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 
@@ -32,12 +30,10 @@ function AdminLoginForm() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
     setLoading(true);
 
     try {
@@ -48,9 +44,8 @@ function AdminLoginForm() {
       });
 
       if (res?.error) {
-        setError("Email ou senha de administrador incorretos.");
         toast.error("Falha no login administrativo", {
-          description: "Verifique suas credenciais de administrador.",
+          description: "Email ou senha de administrador incorretos.",
         });
         setLoading(false);
         return;
@@ -63,9 +58,8 @@ function AdminLoginForm() {
 
       if (role !== "ADMIN") {
         await signOut({ redirect: false });
-        setError("Acesso restrito. Esta conta é de leitor e não possui permissões administrativas.");
         toast.error("Acesso Negado", {
-          description: "Use a página de login de leitores.",
+          description: "Esta conta é de leitor e não possui permissões administrativas.",
         });
         setLoading(false);
         return;
@@ -77,8 +71,8 @@ function AdminLoginForm() {
 
       router.push("/admin");
       router.refresh();
-    } catch (err) {
-      setError("Ocorreu um erro ao tentar realizar o login administrativo.");
+    } catch {
+      toast.error("Ocorreu um erro ao tentar realizar o login administrativo.");
       setLoading(false);
     }
   };
@@ -98,14 +92,6 @@ function AdminLoginForm() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {error && (
-          <Alert variant="destructive" className="mb-4">
-            <AlertCircle className="h-4 w-4" />
-            <AlertTitle className="text-xs font-semibold">Acesso Negado</AlertTitle>
-            <AlertDescription className="text-xs">{error}</AlertDescription>
-          </Alert>
-        )}
-
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="email" className="text-xs font-semibold">Email do Administrador</Label>

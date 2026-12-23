@@ -1,7 +1,6 @@
 export const dynamic = "force-dynamic";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { getCachedSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { CatalogView } from "@/components/CatalogView";
 import { getStoredBanners } from "@/lib/banners";
@@ -25,8 +24,10 @@ export default async function CatalogoPage({
 }: {
   searchParams?: { q?: string };
 }) {
-  const session = await getServerSession(authOptions);
-  const settings = await getStoredSettings();
+  const [session, settings] = await Promise.all([
+    getCachedSession(),
+    getStoredSettings(),
+  ]);
 
   const userRole = (session?.user as any)?.role;
   if (userRole === "ADMIN") {
@@ -40,10 +41,20 @@ export default async function CatalogoPage({
 
   const query = searchParams?.q || "";
 
-  // Busca todos os livros do banco
-  const livros = await prisma.book.findMany({
-    orderBy: { createdAt: "desc" },
-  });
+  const userId = session?.user ? (session.user as any).id : null;
+
+  const [livros, userBooks, heroSlides] = await Promise.all([
+    prisma.book.findMany({
+      orderBy: { createdAt: "desc" },
+    }),
+    userId
+      ? prisma.userBook.findMany({
+          where: { userId },
+          select: { bookId: true, saved: true, purchased: true },
+        })
+      : Promise.resolve([]),
+    getStoredBanners(),
+  ]);
 
   // Extrai todas as categorias dinamicamente
   const dbCategories = Array.from(
@@ -59,21 +70,12 @@ export default async function CatalogoPage({
     ...Array.from(new Set([...DEFAULT_CATEGORIES.slice(1), ...dbCategories])),
   ];
 
-  let userSavedBookIds: string[] = [];
-  let userPurchasedBookIds: string[] = [];
-
-  if (session?.user) {
-    const userId = (session.user as any).id;
-    const userBooks = await prisma.userBook.findMany({
-      where: { userId },
-      select: { bookId: true, saved: true, purchased: true },
-    });
-
-    userSavedBookIds = userBooks.filter((ub) => ub.saved).map((ub) => ub.bookId);
-    userPurchasedBookIds = userBooks
-      .filter((ub) => ub.purchased)
-      .map((ub) => ub.bookId);
-  }
+  const userSavedBookIds = userBooks
+    .filter((ub) => ub.saved)
+    .map((ub) => ub.bookId);
+  const userPurchasedBookIds = userBooks
+    .filter((ub) => ub.purchased)
+    .map((ub) => ub.bookId);
 
   const serializedBooks = livros.map((livro) => ({
     id: livro.id,
@@ -86,8 +88,6 @@ export default async function CatalogoPage({
     coverUrl: livro.coverUrl,
     pages: livro.pages,
   }));
-
-  const heroSlides = await getStoredBanners();
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">

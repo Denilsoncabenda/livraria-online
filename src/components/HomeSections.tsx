@@ -4,16 +4,16 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   HelpCircle,
-  ChevronDown,
-  BookOpen,
+  NavArrowDown as ChevronDown,
+  OpenBook as BookOpen,
   Cloud,
   ShieldCheck,
-  Smartphone,
-  Sparkles,
+  SmartphoneDevice as Smartphone,
+  Sparks as Sparkles,
   ArrowRight,
-  Library,
-  Layers,
-} from "lucide-react";
+  BookStack as Library,
+  MultiplePages as Layers,
+} from "iconoir-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";

@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { notFound, redirect } from "next/navigation";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { getCachedSession } from "@/lib/auth";
 import { AdminBookDetailView } from "@/components/admin/AdminBookDetailView";
 import type { Metadata } from "next";
 
@@ -28,7 +27,7 @@ export default async function AdminLivroDetalhePage({
 }: {
   params: { id: string };
 }) {
-  const session = await getServerSession(authOptions);
+  const session = await getCachedSession();
 
   if (!session?.user) {
     redirect("/admin/login");

@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { notFound, redirect } from "next/navigation";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { getCachedSession } from "@/lib/auth";
 import { getStoredSettings } from "@/lib/settings";
 import { BookDetailView } from "@/components/BookDetailView";
 
@@ -12,8 +11,10 @@ export default async function LivroDetalhePage({
 }: {
   params: { id: string };
 }) {
-  const session = await getServerSession(authOptions);
-  const settings = await getStoredSettings();
+  const [session, settings] = await Promise.all([
+    getCachedSession(),
+    getStoredSettings(),
+  ]);
 
   const userRole = (session?.user as any)?.role;
   if (userRole === "ADMIN") {

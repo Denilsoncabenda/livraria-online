@@ -4,15 +4,15 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  BookOpen,
+  OpenBook as BookOpen,
   ArrowLeft,
   Download,
-  Edit3,
-  Trash2,
+  EditPencil as Edit3,
+  Trash as Trash2,
   Bookmark,
-  FileText,
-  Users,
-} from "lucide-react";
+  Page as FileText,
+  Group as Users,
+} from "iconoir-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";

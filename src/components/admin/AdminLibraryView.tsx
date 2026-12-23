@@ -3,16 +3,16 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import {
-  BookOpen,
+  OpenBook as BookOpen,
   Bookmark,
   Search,
-  Trash2,
+  Trash as Trash2,
   Eye,
-  CheckCircle2,
-  Library,
-  Layers,
+  CheckCircle as CheckCircle2,
+  BookStack as Library,
+  MultiplePages as Layers,
   ArrowRight,
-} from "lucide-react";
+} from "iconoir-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -43,10 +43,13 @@ export function AdminLibraryView({ initialItems }: AdminLibraryViewProps) {
   const [items, setItems] = useState<LibraryItem[]>(initialItems);
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState<"ALL" | "IN_PROGRESS" | "COMPLETED">("ALL");
+  const [removingId, setRemovingId] = useState<string | null>(null);
 
   const handleRemove = async (bookId: string, bookTitle: string) => {
+    if (removingId) return;
     if (!confirm(`Remover "${bookTitle}" da sua biblioteca pessoal?`)) return;
 
+    setRemovingId(bookId);
     try {
       const res = await fetch("/api/biblioteca", {
         method: "POST",
@@ -60,6 +63,8 @@ export function AdminLibraryView({ initialItems }: AdminLibraryViewProps) {
       toast.success("Livro removido da biblioteca.");
     } catch (err: any) {
       toast.error(err.message || "Erro ao remover livro");
+    } finally {
+      setRemovingId(null);
     }
   };
 
@@ -235,10 +240,15 @@ export function AdminLibraryView({ initialItems }: AdminLibraryViewProps) {
                     variant="ghost"
                     size="sm"
                     onClick={() => handleRemove(item.bookId, item.title)}
+                    disabled={removingId === item.bookId}
                     className="h-8 w-8 p-0 text-destructive hover:bg-destructive hover:text-destructive-foreground"
                     title="Remover da biblioteca"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    {removingId === item.bookId ? (
+                      <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                    ) : (
+                      <Trash2 className="h-4 w-4" />
+                    )}
                   </Button>
 
                   <Link href={`/admin/ler/${item.bookId}`} className="flex-1">

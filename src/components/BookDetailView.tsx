@@ -5,22 +5,21 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import {
-  BookOpen,
+  OpenBook as BookOpen,
   Bookmark,
   Download,
   CreditCard,
-  CheckCircle2,
-  Share2,
-  FileText,
+  CheckCircle as CheckCircle2,
+  ShareAndroid as Share2,
+  Page as FileText,
   Clock,
   ShieldCheck,
-  ChevronRight,
+  NavArrowRight as ChevronRight,
   ShoppingBag,
-} from "lucide-react";
+} from "iconoir-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Dialog,
   DialogContent,
@@ -79,9 +78,8 @@ export function BookDetailView({
   // Modal de Compra / Pedido
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
   const [buying, setBuying] = useState(false);
-  const [purchaseStatus, setPurchaseStatus] = useState<"idle" | "success" | "pending" | "error">("idle");
+  const [purchaseStatus, setPurchaseStatus] = useState<"idle" | "success" | "pending">("idle");
   const [createdOrderNumber, setCreatedOrderNumber] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState("");
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() => `ord-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
 
   const user = session?.user as any;
@@ -138,7 +136,6 @@ export function BookDetailView({
 
     setBuying(true);
     setPurchaseStatus("idle");
-    setErrorMessage("");
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
@@ -169,12 +166,14 @@ export function BookDetailView({
           });
         }
       } else {
-        setPurchaseStatus("error");
-        setErrorMessage(data.erro || "Não foi possível registar o pedido.");
+        toast.error("Não foi possível registar o pedido", {
+          description: data.erro || "Tente novamente dentro de instantes.",
+        });
       }
     } catch {
-      setPurchaseStatus("error");
-      setErrorMessage("Erro ao ligar ao servidor.");
+      toast.error("Erro de ligação", {
+        description: "Não foi possível ligar ao servidor.",
+      });
     } finally {
       setBuying(false);
     }
@@ -473,47 +472,23 @@ export function BookDetailView({
             </DialogDescription>
           </DialogHeader>
 
-          {purchaseStatus === "success" && (
-            <Alert className="border-accent/40 bg-accent/10">
-              <CheckCircle2 className="h-4 w-4 text-accent" />
-              <AlertTitle className="font-sans font-semibold">Aquisição concluída com sucesso!</AlertTitle>
-              <AlertDescription className="font-sans text-xs">
-                {createdOrderNumber ? `Pedido ${createdOrderNumber}: ` : ""}
-                O livro já está disponível na sua biblioteca para leitura e transferência.
-              </AlertDescription>
-            </Alert>
-          )}
-
           {purchaseStatus === "pending" && (
-            <Alert className="border-amber-500/40 bg-amber-500/10">
-              <AlertTitle className="font-sans font-semibold text-amber-700 dark:text-amber-400">
+            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs font-sans space-y-1.5">
+              <p className="font-semibold text-amber-700 dark:text-amber-400">
                 Pedido registado — Pagamento Pendente
-              </AlertTitle>
-              <AlertDescription className="font-sans text-xs space-y-2">
-                <p>
-                  O pedido <strong className="font-mono">{createdOrderNumber}</strong> foi criado no valor de{" "}
-                  <strong>{formatCurrency(book.price, settings.currencySymbol)}</strong>.
-                </p>
-                <p>
-                  O livro ficará disponível na sua biblioteca assim que o pagamento for confirmado pela administração.
-                </p>
-                <Link
-                  href="/pedidos"
-                  className="inline-block font-semibold text-primary underline underline-offset-2"
-                >
-                  Consultar os meus pedidos
-                </Link>
-              </AlertDescription>
-            </Alert>
-          )}
-
-          {purchaseStatus === "error" && (
-            <Alert variant="destructive">
-              <AlertTitle className="font-sans font-semibold">Erro no processamento</AlertTitle>
-              <AlertDescription className="font-sans text-xs">
-                {errorMessage || "Não foi possível concluir a compra."}
-              </AlertDescription>
-            </Alert>
+              </p>
+              <p className="text-muted-foreground">
+                O pedido <strong className="font-mono text-foreground">{createdOrderNumber}</strong> foi criado no valor de{" "}
+                <strong className="text-foreground">{formatCurrency(book.price, settings.currencySymbol)}</strong>.
+                O livro ficará disponível na sua biblioteca após confirmação do pagamento.
+              </p>
+              <Link
+                href="/pedidos"
+                className="inline-block font-semibold text-primary underline underline-offset-2 pt-0.5"
+              >
+                Consultar os meus pedidos
+              </Link>
+            </div>
           )}
 
           <div className="space-y-4 py-2 font-sans">

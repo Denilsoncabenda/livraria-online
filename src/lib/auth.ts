@@ -1,8 +1,9 @@
+import { cache } from "react";
+import { getServerSession, type NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
 import { prisma } from "./prisma";
-import type { NextAuthOptions } from "next-auth";
 import { rateLimit } from "./rate-limit";
 import { logAudit, extractClientInfo } from "./audit-log";
 
@@ -298,3 +299,5 @@ export const authOptions: NextAuthOptions = {
     },
   },
 };
+
+export const getCachedSession = cache(() => getServerSession(authOptions));

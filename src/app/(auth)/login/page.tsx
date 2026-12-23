@@ -8,9 +8,8 @@ import {
   Lock,
   Mail,
   ArrowRight,
-  AlertCircle,
-  Loader2,
-} from "lucide-react";
+  Refresh as Loader2,
+} from "iconoir-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,7 +21,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { toast } from "sonner";
 
 function LoginForm() {
@@ -33,40 +31,46 @@ function LoginForm() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
 
   useEffect(() => {
     if (urlError) {
       if (urlError === "AdminBlockedFromReaderLogin") {
-        setError(
-          "Acesso restrito: Esta conta possui privilégios de Administrador e não pode aceder pelo login de leitores. Utilize o Portal Administrativo."
-        );
+        toast.error("Acesso restrito", {
+          description:
+            "Esta conta possui privilégios de Administrador e não pode aceder pelo login de leitores. Utilize o Portal Administrativo.",
+        });
+      } else if (urlError === "AccountDisabled") {
+        toast.error("Conta desactivada", {
+          description: "A sua conta está temporariamente desactivada. Contacte o administrador.",
+        });
       } else if (urlError === "OAuthSignin" || urlError === "OAuthCallback") {
-        setError("Não foi possível autenticar com o Google. Tente novamente.");
+        toast.error("Falha na autenticação Google", {
+          description: "Não foi possível autenticar com o Google. Tente novamente.",
+        });
       } else {
-        setError("Ocorreu um erro durante a autenticação. Tente novamente.");
+        toast.error("Erro na autenticação", {
+          description: "Ocorreu um erro durante a autenticação. Tente novamente.",
+        });
       }
     }
   }, [urlError]);
 
   const handleGoogleLogin = async () => {
-    setError(null);
     setGoogleLoading(true);
     try {
       await signIn("google", {
         callbackUrl: "/biblioteca",
       });
-    } catch (err) {
-      setError("Erro ao iniciar login com o Google.");
+    } catch {
+      toast.error("Erro ao iniciar login com o Google.");
       setGoogleLoading(false);
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
     setLoading(true);
 
     try {
@@ -77,9 +81,8 @@ function LoginForm() {
       });
 
       if (res?.error) {
-        setError("Email ou senha incorretos. Verifique suas credenciais.");
         toast.error("Falha ao entrar", {
-          description: "Verifique seu email e senha e tente novamente.",
+          description: "Email ou senha incorretos. Verifique suas credenciais.",
         });
         setLoading(false);
         return;
@@ -93,9 +96,6 @@ function LoginForm() {
       // ── REGRA DE SEGURANÇA: Administrador NÃO pode entrar pelo login de leitores ──
       if (role === "ADMIN") {
         await signOut({ redirect: false });
-        setError(
-          "Acesso restrito: Administradores não podem aceder pelo login de leitores. Utilize o Portal Administrativo."
-        );
         toast.error("Acesso Negado", {
           description: "Contas de administrador devem usar o Portal Administrativo (/admin/login).",
         });
@@ -114,8 +114,8 @@ function LoginForm() {
 
       router.push(targetUrl);
       router.refresh();
-    } catch (err) {
-      setError("Ocorreu um erro ao tentar realizar o login.");
+    } catch {
+      toast.error("Ocorreu um erro ao tentar realizar o login.");
       setLoading(false);
     }
   };
@@ -129,14 +129,6 @@ function LoginForm() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {error && (
-          <Alert variant="destructive" className="mb-2">
-            <AlertCircle className="h-4 w-4" />
-            <AlertTitle className="text-xs font-semibold">Aviso de Acesso</AlertTitle>
-            <AlertDescription className="text-xs">{error}</AlertDescription>
-          </Alert>
-        )}
-
         {/* ── Botão Entrar com Google ── */}
         <Button
           type="button"

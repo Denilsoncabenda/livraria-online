@@ -8,9 +8,8 @@ import {
   Mail,
   User,
   ArrowRight,
-  AlertCircle,
-  Loader2,
-} from "lucide-react";
+  Refresh as Loader2,
+} from "iconoir-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,7 +21,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { signIn } from "next-auth/react";
 
@@ -33,34 +31,31 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
 
   const handleGoogleSignup = async () => {
-    setError(null);
     setGoogleLoading(true);
     try {
       await signIn("google", {
         callbackUrl: "/biblioteca",
       });
-    } catch (err) {
-      setError("Erro ao iniciar cadastro com o Google.");
+    } catch {
+      toast.error("Erro ao iniciar cadastro com o Google.");
       setGoogleLoading(false);
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
 
     if (password !== confirmPassword) {
-      setError("As senhas informadas não coincidem.");
+      toast.error("As senhas informadas não coincidem.");
       return;
     }
 
-    if (password.length < 6) {
-      setError("A senha deve ter pelo menos 6 caracteres.");
+    if (password.length < 8) {
+      toast.error("A senha deve ter pelo menos 8 caracteres.");
       return;
     }
 
@@ -76,8 +71,7 @@ export default function RegisterPage() {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.erro || "Erro ao realizar cadastro.");
-        toast.error("Erro no cadastro", { description: data.erro });
+        toast.error("Erro no cadastro", { description: data.erro || "Erro ao realizar cadastro." });
         setLoading(false);
         return;
       }
@@ -99,8 +93,8 @@ export default function RegisterPage() {
       } else {
         router.push("/login");
       }
-    } catch (err) {
-      setError("Ocorreu um erro ao conectar com o servidor.");
+    } catch {
+      toast.error("Ocorreu um erro ao conectar com o servidor.");
       setLoading(false);
     }
   };
@@ -137,14 +131,6 @@ export default function RegisterPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {error && (
-              <Alert variant="destructive" className="mb-2">
-                <AlertCircle className="h-4 w-4" />
-                <AlertTitle className="text-xs font-semibold">Falha no Registro</AlertTitle>
-                <AlertDescription className="text-xs">{error}</AlertDescription>
-              </Alert>
-            )}
-
             {/* ── Botão Cadastrar com Google ── */}
             <Button
               type="button"

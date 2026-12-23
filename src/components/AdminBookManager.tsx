@@ -3,22 +3,21 @@
 import { useState, useRef, useMemo, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  UploadCloud,
-  Image as ImageIcon,
+  CloudUpload as UploadCloud,
+  MediaImage as ImageIcon,
   PlusCircle,
-  AlertCircle,
-  X,
-  FileCheck,
+  Xmark as X,
+  PageSearch as FileCheck,
   Check,
-  BookOpen,
+  OpenBook as BookOpen,
   Eye,
-  Trash2,
-  Tag,
+  Trash as Trash2,
+  Label as Tag,
   Search,
-  Edit3,
-  RotateCcw,
-  Sparkles,
-} from "lucide-react";
+  EditPencil as Edit3,
+  Undo as RotateCcw,
+  Sparks as Sparkles,
+} from "iconoir-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,7 +30,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { formatCurrency } from "@/lib/utils";
 import { useSettings } from "@/components/providers/SettingsProvider";
@@ -94,7 +92,6 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
   const formRef = useRef<HTMLDivElement | null>(null);
 
   const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   // Lista dinâmica de categorias unindo padrão + existentes
   const availableCategories = useMemo(() => {
@@ -110,7 +107,6 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
   // Carregar dados de livro para edição a partir de ID
   const startEditing = async (bookId: string) => {
     setLoadingEdit(true);
-    setError(null);
     try {
       const res = await fetch(`/api/admin/books/${bookId}`);
       if (!res.ok) throw new Error("Erro ao carregar dados do livro");
@@ -209,10 +205,9 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
   // Envio do Livro (Cadastro ou Atualização)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
 
     if (!editingBookId && !bookFile) {
-      setError("Por favor, anexe o arquivo digital do livro (PDF ou EPUB).");
+      toast.error("Por favor, anexe o arquivo digital do livro (PDF ou EPUB).");
       return;
     }
 
@@ -222,7 +217,7 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
         : selectedCategory.trim();
 
     if (selectedCategory === "__custom__" && !finalCategory) {
-      setError("Por favor, digite o nome da nova categoria.");
+      toast.error("Por favor, digite o nome da nova categoria.");
       return;
     }
 
@@ -313,7 +308,6 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
 
       router.refresh();
     } catch (err: any) {
-      setError(err.message);
       toast.error("Erro ao salvar", {
         description: err.message,
       });
@@ -410,14 +404,6 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {error && (
-              <Alert variant="destructive" className="mb-5">
-                <AlertCircle className="h-4 w-4" />
-                <AlertTitle className="text-xs font-semibold">Atenção</AlertTitle>
-                <AlertDescription className="text-xs">{error}</AlertDescription>
-              </Alert>
-            )}
-
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="title" className="text-xs font-semibold">
