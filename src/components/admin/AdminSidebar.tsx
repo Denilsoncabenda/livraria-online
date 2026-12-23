@@ -240,8 +240,8 @@ export function AdminSidebar({ userName }: AdminSidebarProps) {
           onClick={() => signOut({ callbackUrl: "/admin/login" })}
           title={collapsed ? "Sair da Conta" : undefined}
           className={`
-            w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-sans text-destructive
-            hover:bg-destructive/10 transition-colors
+            w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-xs font-sans text-red-300
+            hover:text-red-200 hover:bg-red-500/15 transition-colors
             ${collapsed ? "justify-center px-0" : ""}
           `}
         >
@@ -364,7 +364,7 @@ export function AdminSidebar({ userName }: AdminSidebarProps) {
               <div className="px-3 pb-5 pt-3 border-t border-[hsl(var(--border)/0.40)] space-y-1.5">
                 <button
                   onClick={() => signOut({ callbackUrl: "/admin/login" })}
-                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-sans text-destructive hover:bg-destructive/10 transition-colors"
+                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-md text-xs font-sans text-red-300 hover:text-red-200 hover:bg-red-500/15 transition-colors"
                 >
                   <LogOut className="h-4 w-4" /> Sair da Conta
                 </button>

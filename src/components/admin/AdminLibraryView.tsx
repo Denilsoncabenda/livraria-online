@@ -241,7 +241,7 @@ export function AdminLibraryView({ initialItems }: AdminLibraryViewProps) {
                     size="sm"
                     onClick={() => handleRemove(item.bookId, item.title)}
                     disabled={removingId === item.bookId}
-                    className="h-8 w-8 p-0 text-destructive hover:bg-destructive hover:text-destructive-foreground"
+                    className="h-8 w-8 p-0 text-[hsl(var(--destructive-text))] hover:bg-destructive hover:text-[hsl(var(--destructive-foreground))]"
                     title="Remover da biblioteca"
                   >
                     {removingId === item.bookId ? (

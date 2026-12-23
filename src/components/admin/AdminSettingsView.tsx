@@ -370,7 +370,7 @@ export function AdminSettingsView({ initialSlides, initialSettings }: AdminSetti
                         variant="ghost"
                         size="sm"
                         onClick={() => handleRemoveSlide(idx)}
-                        className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10"
+                        className="h-8 w-8 p-0 text-[hsl(var(--destructive-text))] hover:bg-destructive/10"
                         title="Excluir slide"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -424,7 +424,7 @@ export function AdminSettingsView({ initialSlides, initialSettings }: AdminSetti
                           <button
                             type="button"
                             onClick={() => handleRemoveBannerImage(idx)}
-                            className="text-xs text-destructive hover:underline flex items-center gap-1 font-normal"
+                            className="text-xs text-[hsl(var(--destructive-text))] hover:underline flex items-center gap-1 font-normal"
                           >
                             <X className="h-3.5 w-3.5" /> Remover Foto
                           </button>
@@ -608,8 +608,8 @@ export function AdminSettingsView({ initialSlides, initialSettings }: AdminSetti
                       }`}
                     >
                       <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded-md bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center">
-                          <Moon className="h-5 w-5 text-indigo-400" />
+                        <div className="h-10 w-10 rounded-md bg-primary/10 border border-primary/25 flex items-center justify-center">
+                          <Moon className="h-5 w-5 text-primary" />
                         </div>
                         <div>
                           <p className="text-xs font-bold text-foreground">Modo Escuro (Dark)</p>

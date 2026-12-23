@@ -370,12 +370,12 @@ export function AdminOrdersView() {
           <CardContent className="p-4 flex items-center justify-between gap-2">
             <div>
               <p className="text-[11px] text-muted-foreground font-medium">Cancelados / Reembolsados</p>
-              <p className="font-display text-2xl font-bold text-destructive">
+              <p className="font-display text-2xl font-bold text-[hsl(var(--destructive-text))]">
                 {summary.cancelledOrRefundedOrders}
               </p>
             </div>
             <div className="h-9 w-9 rounded-md bg-destructive/10 flex items-center justify-center border border-destructive/20">
-              <XCircle className="h-4 w-4 text-destructive" />
+              <XCircle className="h-4 w-4 text-[hsl(var(--destructive-text))]" />
             </div>
           </CardContent>
         </Card>
@@ -471,8 +471,8 @@ export function AdminOrdersView() {
             </div>
           ) : errorMsg ? (
             <div className="p-12 text-center space-y-2">
-              <ShieldAlert className="h-8 w-8 text-destructive mx-auto" />
-              <p className="text-sm font-semibold text-destructive">{errorMsg}</p>
+              <ShieldAlert className="h-8 w-8 text-[hsl(var(--destructive-text))] mx-auto" />
+              <p className="text-sm font-semibold text-[hsl(var(--destructive-text))]">{errorMsg}</p>
             </div>
           ) : orders.length === 0 ? (
             <div className="p-12 text-center space-y-2">
@@ -549,7 +549,7 @@ export function AdminOrdersView() {
                                 variant="outline"
                                 size="sm"
                                 onClick={() => openActionModal(o, "REJECT_PAYMENT")}
-                                className="h-8 px-2 text-xs text-destructive hover:bg-destructive/10"
+                                className="h-8 px-2 text-xs text-[hsl(var(--destructive-text))] hover:bg-destructive/10"
                                 title="Recusar pagamento"
                               >
                                 <XCircle className="h-3.5 w-3.5" />
@@ -558,7 +558,7 @@ export function AdminOrdersView() {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => openActionModal(o, "CANCEL_ORDER")}
-                                className="h-8 px-2 text-xs text-muted-foreground hover:text-destructive"
+                                className="h-8 px-2 text-xs text-muted-foreground hover:text-[hsl(var(--destructive-text))]"
                                 title="Cancelar pedido"
                               >
                                 Cancelar

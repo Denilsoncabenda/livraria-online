@@ -554,7 +554,7 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
                     <button
                       type="button"
                       onClick={handleRemoveBookFile}
-                      className="text-xs text-destructive hover:underline flex items-center gap-1 font-normal"
+                      className="text-xs text-[hsl(var(--destructive-text))] hover:underline flex items-center gap-1 font-normal"
                     >
                       <X className="h-3.5 w-3.5" /> Remover
                     </button>
@@ -591,7 +591,7 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
                     <button
                       type="button"
                       onClick={handleRemoveCover}
-                      className="text-xs text-destructive hover:underline flex items-center gap-1 font-normal"
+                      className="text-xs text-[hsl(var(--destructive-text))] hover:underline flex items-center gap-1 font-normal"
                     >
                       <X className="h-3.5 w-3.5" /> Limpar Capa
                     </button>
@@ -737,7 +737,7 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
                         variant="ghost"
                         size="sm"
                         onClick={() => handleDeleteBook(b.id, b.title)}
-                        className="h-7 w-7 p-0 text-destructive hover:bg-destructive hover:text-destructive-foreground"
+                        className="h-7 w-7 p-0 text-[hsl(var(--destructive-text))] hover:bg-destructive hover:text-[hsl(var(--destructive-foreground))]"
                         title="Excluir livro"
                       >
                         <Trash2 className="h-3.5 w-3.5" />

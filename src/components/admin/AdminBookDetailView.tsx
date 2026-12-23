@@ -146,7 +146,7 @@ export function AdminBookDetailView({
             size="sm"
             onClick={handleDelete}
             disabled={deleting}
-            className="h-9 gap-1.5 text-xs font-semibold text-destructive hover:bg-destructive/10 rounded-md"
+            className="h-9 gap-1.5 text-xs font-semibold text-[hsl(var(--destructive-text))] hover:bg-destructive/10 rounded-md"
           >
             <Trash2 className="h-4 w-4" />
             Excluir

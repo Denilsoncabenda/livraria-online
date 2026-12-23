@@ -65,30 +65,30 @@ const ACTION_CONFIG: Record<
   },
   AUTH_LOGOUT: {
     label: "Logout / Saída",
-    color: "text-slate-600 bg-slate-500/10 border-slate-500/20",
+    color: "text-muted-foreground bg-secondary border-border",
     badgeVariant: "outline",
-    icon: <LogOut className="h-4 w-4 text-slate-500" />,
+    icon: <LogOut className="h-4 w-4 text-muted-foreground" />,
     category: "AUTH",
   },
   AUTH_REGISTER: {
     label: "Registo de Leitor",
-    color: "text-blue-600 bg-blue-500/10 border-blue-500/20",
+    color: "text-blue-600 dark:text-blue-400 bg-blue-500/10 border-blue-500/20",
     badgeVariant: "secondary",
-    icon: <UserPlus className="h-4 w-4 text-blue-600" />,
+    icon: <UserPlus className="h-4 w-4 text-blue-600 dark:text-blue-400" />,
     category: "AUTH",
   },
   ADMIN_REGISTER: {
     label: "Registo de Admin",
-    color: "text-indigo-600 bg-indigo-500/10 border-indigo-500/20",
+    color: "text-primary bg-primary/10 border-primary/20",
     badgeVariant: "default",
-    icon: <ShieldCheck className="h-4 w-4 text-indigo-600" />,
+    icon: <ShieldCheck className="h-4 w-4 text-primary" />,
     category: "AUTH",
   },
   BOOK_PURCHASE: {
     label: "Compra de Livro",
-    color: "text-amber-600 bg-amber-500/10 border-amber-500/20",
+    color: "text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20",
     badgeVariant: "default",
-    icon: <ShoppingBag className="h-4 w-4 text-amber-600" />,
+    icon: <ShoppingBag className="h-4 w-4 text-amber-600 dark:text-amber-400" />,
     category: "BOOKS",
   },
   BOOK_READ_START: {
@@ -121,9 +121,9 @@ const ACTION_CONFIG: Record<
   },
   BOOK_DELETE: {
     label: "Exclusão de Livro",
-    color: "text-destructive bg-destructive/10 border-destructive/20",
+    color: "text-[hsl(var(--destructive-text))] bg-destructive/10 border-destructive/20",
     badgeVariant: "destructive",
-    icon: <Trash2 className="h-4 w-4 text-destructive" />,
+    icon: <Trash2 className="h-4 w-4 text-[hsl(var(--destructive-text))]" />,
     category: "ADMIN",
   },
   SETTINGS_UPDATE: {
@@ -163,16 +163,16 @@ const ACTION_CONFIG: Record<
   },
   USER_ROLE_UPDATE: {
     label: "Papel de Utilizador",
-    color: "text-indigo-600 bg-indigo-500/10 border-indigo-500/20",
+    color: "text-primary bg-primary/10 border-primary/20",
     badgeVariant: "default",
-    icon: <UserCog className="h-4 w-4 text-indigo-600" />,
+    icon: <UserCog className="h-4 w-4 text-primary" />,
     category: "ADMIN",
   },
   ORDER_CREATE: {
     label: "Pedido Criado",
-    color: "text-blue-600 bg-blue-500/10 border-blue-500/20",
+    color: "text-blue-600 dark:text-blue-400 bg-blue-500/10 border-blue-500/20",
     badgeVariant: "secondary",
-    icon: <Receipt className="h-4 w-4 text-blue-600" />,
+    icon: <Receipt className="h-4 w-4 text-blue-600 dark:text-blue-400" />,
     category: "BOOKS",
   },
   ORDER_PAYMENT_CONFIRMED: {
@@ -383,7 +383,7 @@ export function AdminAuditView() {
             size="sm"
             onClick={handleClearLogs}
             disabled={logs.length === 0}
-            className="gap-1.5 text-xs text-destructive hover:text-destructive hover:bg-destructive/10 rounded-md"
+            className="gap-1.5 text-xs text-[hsl(var(--destructive-text))] hover:text-[hsl(var(--destructive-text))] hover:bg-destructive/10 rounded-md"
           >
             <Trash2 className="h-3.5 w-3.5" />
             Limpar Logs
@@ -422,15 +422,15 @@ export function AdminAuditView() {
             <span className="text-xs font-medium">Leituras / Compras</span>
             <BookOpen className="h-4 w-4 text-amber-500" />
           </div>
-          <p className="text-2xl font-bold font-display text-amber-600">{stats.bookEvents}</p>
+          <p className="text-2xl font-bold font-display text-amber-600 dark:text-amber-400">{stats.bookEvents}</p>
         </div>
 
         <div className="p-4 rounded-lg bg-card border border-border/60 shadow-xs space-y-1 col-span-2 lg:col-span-1">
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium">IPs Únicos</span>
-            <Globe className="h-4 w-4 text-indigo-500" />
+            <Globe className="h-4 w-4 text-primary" />
           </div>
-          <p className="text-2xl font-bold font-display text-indigo-600">{stats.uniqueIps}</p>
+          <p className="text-2xl font-bold font-display text-primary">{stats.uniqueIps}</p>
         </div>
       </div>
 

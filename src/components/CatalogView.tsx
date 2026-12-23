@@ -221,7 +221,7 @@ export function CatalogView({
             {search && (
               <button
                 onClick={() => setSearch("")}
-                className="absolute right-3 text-xs px-2 py-1 rounded-full  bg-primary-foreground/15 text-destructive hover:text-primary-foreground transition-colors"
+                className="absolute right-3 text-xs px-2 py-1 rounded-md bg-primary-foreground/15 text-primary-foreground/90 hover:text-primary-foreground hover:bg-primary-foreground/25 transition-colors"
               >
                 Limpar
               </button>

@@ -326,10 +326,10 @@ export function AdminUsersView({ currentAdminId }: { currentAdminId: string }) {
           <CardContent className="p-4 flex items-center justify-between gap-2">
             <div>
               <p className="text-[11px] text-muted-foreground font-medium">Contas Inactivas</p>
-              <p className="font-display text-2xl font-bold text-destructive">{summary.totalInactive}</p>
+              <p className="font-display text-2xl font-bold text-[hsl(var(--destructive-text))]">{summary.totalInactive}</p>
             </div>
             <div className="h-9 w-9 rounded-md bg-destructive/10 flex items-center justify-center border border-destructive/20">
-              <UserX className="h-4 w-4 text-destructive" />
+              <UserX className="h-4 w-4 text-[hsl(var(--destructive-text))]" />
             </div>
           </CardContent>
         </Card>
@@ -488,7 +488,7 @@ export function AdminUsersView({ currentAdminId }: { currentAdminId: string }) {
                               }
                               className={`h-8 px-2.5 text-xs gap-1 ${
                                 u.isActive
-                                  ? "text-destructive hover:bg-destructive/10"
+                                  ? "text-[hsl(var(--destructive-text))] hover:bg-destructive/10"
                                   : "text-emerald-600 hover:bg-emerald-500/10"
                               }`}
                               title={
