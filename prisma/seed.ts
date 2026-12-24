@@ -11,6 +11,46 @@ import { validatePasswordPolicy } from "../src/lib/security";
 
 class BootstrapError extends Error {}
 
+const SAFE_NETWORK_ERROR_CODES = new Set([
+  "ECONNREFUSED",
+  "ETIMEDOUT",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+]);
+
+function getSafeTechnicalCode(error: unknown): string {
+  const visited = new Set<object>();
+  let current: unknown = error;
+
+  for (let depth = 0; depth < 16; depth += 1) {
+    if (typeof current !== "object" || current === null || visited.has(current)) {
+      break;
+    }
+    visited.add(current);
+
+    try {
+      const candidateError = current as {
+        code?: unknown;
+        errorCode?: unknown;
+        cause?: unknown;
+      };
+      for (const candidate of [candidateError.code, candidateError.errorCode]) {
+        if (
+          typeof candidate === "string" &&
+          (/^P\d{4}$/.test(candidate) || SAFE_NETWORK_ERROR_CODES.has(candidate))
+        ) {
+          return candidate;
+        }
+      }
+      current = candidateError.cause;
+    } catch {
+      return "UNKNOWN";
+    }
+  }
+
+  return "UNKNOWN";
+}
+
 /**
  * Loads local variables for `npm run bootstrap:admin` without printing them.
  * Existing process variables always take precedence over values in `.env`.
@@ -106,7 +146,7 @@ main()
     if (error instanceof BootstrapError) {
       console.error(error.message);
     } else {
-      console.error("Bootstrap falhou ao aceder à base; verifique a ligação sem partilhar credenciais.");
+      console.error(`Bootstrap falhou. Código técnico: ${getSafeTechnicalCode(error)}.`);
     }
     process.exitCode = 1;
   })

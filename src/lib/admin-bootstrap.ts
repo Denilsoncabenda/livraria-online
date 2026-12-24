@@ -169,6 +169,7 @@ export async function createFirstAdmin(
               select: { id: true, name: true, email: true, role: true, createdAt: true },
             }),
         }),
+        { maxWait: 10_000, timeout: 30_000 },
       ),
   };
 
