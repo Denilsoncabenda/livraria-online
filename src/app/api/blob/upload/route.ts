@@ -8,7 +8,7 @@ import { isVercelRuntime } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
-const privateBookToken = process.env.PRIVATE_BOOKS_BLOB_READ_WRITE_TOKEN;
+const privateBookToken = process.env.PRIVATE_BOOKS_READ_WRITE_TOKEN;
 const publicBlobToken = process.env.BLOB_READ_WRITE_TOKEN;
 
 export async function GET() {

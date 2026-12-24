@@ -9,7 +9,7 @@ const BOOKS_STORAGE_PATH = process.env.BOOKS_STORAGE_PATH || "./storage/books-cu
 const BOOKS_ROOT = path.resolve(process.cwd(), BOOKS_STORAGE_PATH);
 const PUBLIC_UPLOADS_ROOT = path.resolve(process.cwd(), "public", "uploads");
 const BANNERS_SETTINGS_KEY = "HERO_BANNERS";
-const PRIVATE_BOOKS_BLOB_TOKEN_ENV = "PRIVATE_BOOKS_BLOB_READ_WRITE_TOKEN";
+const PRIVATE_BOOKS_BLOB_TOKEN_ENV = "PRIVATE_BOOKS_READ_WRITE_TOKEN";
 
 export const MAX_BOOK_SIZE_BYTES = 50 * 1024 * 1024;
 export const MAX_COVER_SIZE_BYTES = 5 * 1024 * 1024;
