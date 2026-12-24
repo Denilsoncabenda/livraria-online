@@ -284,3 +284,11 @@ model NotificationDelivery {
   @@index([status, nextAttemptAt, createdAt])
   @@map("notification_deliveries")
 }
+
+// Technical one-time gate for creating the first administrator.
+model InstallationBootstrap {
+  key         String   @id @db.VarChar(64)
+  completedAt DateTime @default(now()) @db.DateTime(3)
+
+  @@map("installation_bootstrap")
+}

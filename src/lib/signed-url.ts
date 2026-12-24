@@ -1,9 +1,15 @@
 import crypto from "crypto";
 
-const SIGNED_URL_SECRET = process.env.NEXTAUTH_SECRET || "fallback_insecure_key_change_me";
-
 /** Duração padrão do token de acesso ao livro: 1 hora (3600 segundos) */
 const DEFAULT_EXPIRY_SECONDS = 60 * 60;
+
+function getSigningSecret(): string {
+  const secret = process.env.NEXTAUTH_SECRET;
+  if (!secret || secret.length < 32) {
+    throw new Error("NEXTAUTH_SECRET deve estar configurado com pelo menos 32 caracteres.");
+  }
+  return secret;
+}
 
 export interface BookAccessPayload {
   bookId: string;
@@ -22,10 +28,11 @@ export async function generateBookAccessToken(
 ): Promise<string> {
   const exp = Math.floor(Date.now() / 1000) + expirySeconds;
   const payload: BookAccessPayload = { bookId, userId, exp };
+  const secret = getSigningSecret();
 
   const payloadString = Buffer.from(JSON.stringify(payload)).toString("base64url");
   const signature = crypto
-    .createHmac("sha256", SIGNED_URL_SECRET)
+    .createHmac("sha256", secret)
     .update(payloadString)
     .digest("hex");
 
@@ -46,8 +53,9 @@ export async function verifyBookAccessToken(token: string): Promise<BookAccessPa
   }
 
   // Recalcula a assinatura esperada
+  const secret = getSigningSecret();
   const expectedSignature = crypto
-    .createHmac("sha256", SIGNED_URL_SECRET)
+    .createHmac("sha256", secret)
     .update(payloadString)
     .digest("hex");
 

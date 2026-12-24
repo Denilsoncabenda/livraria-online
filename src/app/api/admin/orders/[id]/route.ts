@@ -7,10 +7,11 @@ import { prisma } from "@/lib/prisma";
 import { validateOrigin, getSafeErrorMessage } from "@/lib/security";
 import { logAudit, extractClientInfo, AuditAction } from "@/lib/audit-log";
 import { buildOrderStatusNotification, createNotification } from "@/lib/notifications";
+import { compareAndSetOrderState, lockOrderAndUserForTransition } from "@/lib/transaction-locks";
+import { InvalidOrderTransitionError, resolveAdminOrderTransition } from "@/lib/order-transition";
 import {
   getBookPurchaseRevocationUpdate,
   isAdministratorRole,
-  isRefundableOrder,
 } from "@/lib/book-entitlement";
 
 export const dynamic = "force-dynamic";
@@ -198,32 +199,53 @@ export async function PATCH(
 
     const txResult = await prisma.$transaction(
       async (tx) => {
-        const order = await tx.order.findUnique({
+        const lockedState = await lockOrderAndUserForTransition(tx, idCheck.data);
+        if (!lockedState) {
+          throw new AdminOrderActionError('Pedido não encontrado', 404);
+        }
+
+        const orderSnapshot = await tx.order.findUnique({
           where: { id: idCheck.data },
           include: { items: true, user: { select: { id: true, name: true, email: true } } },
         });
-
-        if (!order) {
-          throw new AdminOrderActionError("Pedido não encontrado", 404);
+        if (!orderSnapshot) {
+          throw new AdminOrderActionError('Pedido não encontrado', 404);
         }
 
-        const now = new Date();
-        let nextStatus = order.status;
-        let nextPaymentStatus = order.paymentStatus;
-        let nextReference = order.paymentReference;
-        let nextPaidAt = order.paidAt;
-        let nextCompletedAt = order.completedAt;
-        let nextCancelledAt = order.cancelledAt;
-        let auditAction: AuditAction;
+        const order = {
+          ...orderSnapshot,
+          status: lockedState.status,
+          paymentStatus: lockedState.paymentStatus,
+          paymentReference: lockedState.paymentReference,
+          paidAt: lockedState.paidAt,
+          completedAt: lockedState.completedAt,
+          cancelledAt: lockedState.cancelledAt,
+          notes: lockedState.notes,
+          user: {
+            ...orderSnapshot.user,
+            name: lockedState.userName,
+            email: lockedState.userEmail,
+          },
+        };
+        const transition = resolveAdminOrderTransition({
+          action,
+          status: order.status,
+          paymentStatus: order.paymentStatus,
+          paymentReference: order.paymentReference,
+          paidAt: order.paidAt,
+          completedAt: order.completedAt,
+          cancelledAt: order.cancelledAt,
+          now: new Date(),
+        });
+        const nextStatus = transition.status;
+        const nextPaymentStatus = transition.paymentStatus;
+        let nextReference = transition.paymentReference;
+        const nextPaidAt = transition.paidAt;
+        const nextCompletedAt = transition.completedAt;
+        const nextCancelledAt = transition.cancelledAt;
+        const auditAction = transition.auditAction;
 
-        if (action === "CONFIRM_PAYMENT") {
-          if (order.status !== "PENDING" || order.paymentStatus !== "PENDING") {
-            throw new AdminOrderActionError(
-              "Apenas pedidos pendentes podem ter o pagamento confirmado.",
-              400
-            );
-          }
-
+        if (action === 'CONFIRM_PAYMENT') {
           if (paymentReference) {
             const refOwner = await tx.order.findUnique({
               where: { paymentReference },
@@ -231,29 +253,17 @@ export async function PATCH(
             });
             if (refOwner && refOwner.id !== order.id) {
               throw new AdminOrderActionError(
-                "Esta referência de pagamento já está associada a outro pedido.",
+                'Esta referência de pagamento já está associada a outro pedido.',
                 409
               );
             }
             nextReference = paymentReference;
           }
 
-          nextStatus = "COMPLETED";
-          nextPaymentStatus = "PAID";
-          nextPaidAt = now;
-          nextCompletedAt = now;
-          auditAction = "ORDER_PAYMENT_CONFIRMED";
-
-          // Disponibilizar todos os itens do pedido na biblioteca do utilizador
           for (const item of order.items) {
             await tx.userBook.upsert({
-              where: {
-                userId_bookId: { userId: order.userId, bookId: item.bookId },
-              },
-              update: {
-                purchased: true,
-                saved: true,
-              },
+              where: { userId_bookId: { userId: order.userId, bookId: item.bookId } },
+              update: { purchased: true, saved: true },
               create: {
                 userId: order.userId,
                 bookId: item.bookId,
@@ -263,42 +273,7 @@ export async function PATCH(
               },
             });
           }
-        } else if (action === "REJECT_PAYMENT") {
-          if (order.status !== "PENDING" || order.paymentStatus !== "PENDING") {
-            throw new AdminOrderActionError(
-              "Apenas pedidos com pagamento pendente podem ser recusados.",
-              400
-            );
-          }
-          nextStatus = "CANCELLED";
-          nextPaymentStatus = "FAILED";
-          nextCancelledAt = now;
-          auditAction = "ORDER_PAYMENT_REJECTED";
-        } else if (action === "CANCEL_ORDER") {
-          if (order.status !== "PENDING") {
-            throw new AdminOrderActionError(
-              "Apenas pedidos pendentes podem ser cancelados.",
-              400
-            );
-          }
-          nextStatus = "CANCELLED";
-          nextPaymentStatus = "CANCELLED";
-          nextCancelledAt = now;
-          auditAction = "ORDER_CANCELLED";
-        } else {
-          // REFUND_ORDER
-          if (!isRefundableOrder(order.status, order.paymentStatus)) {
-            throw new AdminOrderActionError(
-              "Apenas pedidos pagos e concluídos podem ser reembolsados.",
-              400
-            );
-          }
-
-          nextStatus = "REFUNDED";
-          nextPaymentStatus = "REFUNDED";
-          auditAction = "ORDER_REFUNDED";
-
-          // Revogar purchased apenas se não existir OUTRO pedido PAID/COMPLETED para o mesmo livro
+        } else if (action === 'REFUND_ORDER') {
           for (const item of order.items) {
             const otherValidOrderCount = await tx.orderItem.count({
               where: {
@@ -306,27 +281,24 @@ export async function PATCH(
                 orderId: { not: order.id },
                 order: {
                   userId: order.userId,
-                  status: "COMPLETED",
-                  paymentStatus: "PAID",
+                  status: 'COMPLETED',
+                  paymentStatus: 'PAID',
                 },
               },
             });
-
             const revocationUpdate = getBookPurchaseRevocationUpdate(otherValidOrderCount > 0);
             if (revocationUpdate) {
               await tx.userBook.updateMany({
-                where: {
-                  userId: order.userId,
-                  bookId: item.bookId,
-                },
+                where: { userId: order.userId, bookId: item.bookId },
                 data: revocationUpdate,
               });
             }
           }
         }
-
-        const updatedOrder = await tx.order.update({
-          where: { id: order.id },
+        const claimed = await compareAndSetOrderState(tx, {
+          id: order.id,
+          expectedStatus: order.status,
+          expectedPaymentStatus: order.paymentStatus,
           data: {
             status: nextStatus,
             paymentStatus: nextPaymentStatus,
@@ -335,23 +307,41 @@ export async function PATCH(
             completedAt: nextCompletedAt,
             cancelledAt: nextCancelledAt,
             notes: reason || order.notes,
-            statusHistory: {
-              create: {
-                previousOrderStatus: order.status,
-                newOrderStatus: nextStatus,
-                previousPaymentStatus: order.paymentStatus,
-                newPaymentStatus: nextPaymentStatus,
-                changedById: adminId,
-                reason: reason || `Confirmação administrativa (${paymentReference})`,
-              },
-            },
           },
+        });
+        if (!claimed) {
+          throw new AdminOrderActionError(
+            'O pedido foi alterado por outra operação. Actualize e tente novamente.',
+            409
+          );
+        }
+
+        await tx.orderStatusHistory.create({
+          data: {
+            orderId: order.id,
+            previousOrderStatus: order.status,
+            newOrderStatus: nextStatus,
+            previousPaymentStatus: order.paymentStatus,
+            newPaymentStatus: nextPaymentStatus,
+            changedById: adminId,
+            reason:
+              reason ||
+              (paymentReference
+                ? `Confirmação administrativa (${paymentReference})`
+                : "Confirmação administrativa"),
+          },
+        });
+
+        const updatedOrder = await tx.order.findUnique({
+          where: { id: order.id },
           include: {
             items: true,
             statusHistory: { orderBy: { createdAt: "asc" } },
           },
         });
-
+        if (!updatedOrder) {
+          throw new AdminOrderActionError('Pedido não encontrado', 404);
+        }
         const notice = buildOrderStatusNotification({
           user: order.user,
           order: { id: updatedOrder.id, orderNumber: updatedOrder.orderNumber },
@@ -370,7 +360,7 @@ export async function PATCH(
         };
       },
       {
-        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
       }
     );
 
@@ -410,12 +400,21 @@ export async function PATCH(
       },
     });
   } catch (error: any) {
+    if (error instanceof InvalidOrderTransitionError) {
+      return NextResponse.json({ erro: error.message }, { status: error.status });
+    }
     if (error instanceof AdminOrderActionError) {
       return NextResponse.json({ erro: error.message }, { status: error.status });
     }
     if (error?.code === "P2034") {
       return NextResponse.json(
         { erro: "Conflito de concorrência ao actualizar o pedido. Tente novamente." },
+        { status: 409 }
+      );
+    }
+    if (error?.code === "P2002") {
+      return NextResponse.json(
+        { erro: "A referência de pagamento já está associada a outro pedido." },
         { status: 409 }
       );
     }

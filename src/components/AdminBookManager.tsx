@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import { isDirectBlobUploadEnabled, uploadAdminFile } from "@/lib/blob-upload";
 import { formatCurrency } from "@/lib/utils";
 import { useSettings } from "@/components/providers/SettingsProvider";
 
@@ -224,6 +225,7 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
     setUploading(true);
 
     try {
+      const useDirectUploads = bookFile || coverFile ? await isDirectBlobUploadEnabled() : false;
       const formData = new FormData();
       formData.append("title", title.trim());
       formData.append("author", author.trim());
@@ -234,11 +236,19 @@ export function AdminBookManager({ initialBooks = [] }: { initialBooks?: BookSum
       formData.append("description", description.trim());
 
       if (bookFile) {
-        formData.append("bookFile", bookFile);
+        if (useDirectUploads) {
+          formData.append("bookFileUrl", await uploadAdminFile(bookFile, "book"));
+        } else {
+          formData.append("bookFile", bookFile);
+        }
       }
 
       if (coverFile) {
-        formData.append("coverFile", coverFile);
+        if (useDirectUploads) {
+          formData.append("coverFileUrl", await uploadAdminFile(coverFile, "cover"));
+        } else {
+          formData.append("coverFile", coverFile);
+        }
       }
 
       if (removeExistingCover) {

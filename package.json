@@ -4,18 +4,19 @@
   "private": true,
   "scripts": {
     "dev": "next dev -H 0.0.0.0",
-    "build": "prisma generate && next build",
+    "build": "prisma generate && next build && node scripts/sanitize-traces.js",
     "start": "next start",
     "lint": "next lint",
-    "test": "tsx --test src/lib/notifications.test.ts src/lib/email.test.ts src/lib/book-entitlement.test.ts",
+    "test": "tsx --test src/lib/notifications.test.ts src/lib/email.test.ts src/lib/book-entitlement.test.ts src/lib/book-access.test.ts src/lib/order-transition.test.ts src/lib/transaction-locks.test.ts src/lib/storage.test.ts src/lib/blob-upload-policy.test.ts src/lib/admin-bootstrap.test.ts src/lib/installation-mode.test.ts src/lib/signed-url.test.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
-    "seed": "npx tsx prisma/seed.ts",
+    "seed": "npm run bootstrap:admin",
+    "bootstrap:admin": "tsx prisma/seed.ts",
     "db:backup": "node scripts/backup-db.js"
   },
   "prisma": {
-    "seed": "npx tsx prisma/seed.ts"
+    "seed": "npm run bootstrap:admin"
   },
   "dependencies": {
     "@prisma/client": "^5.16.0",

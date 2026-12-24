@@ -1,0 +1,27 @@
+# Local and temporary environment files
+.env
+.env.*
+!.env.example
+.env.production.backup
+env.txt
+
+# Legacy books, backups, logs, and JSON configuration are not app defaults
+storage/books/**
+storage/backups/**
+storage/logs/**
+storage/hero-banners.json
+storage/platform-settings.json
+
+# Old local cover uploads and unreferenced legacy images
+public/uploads/**
+public/images/1103874558716434362.jpeg
+public/images/2.jpeg
+public/images/23784704278150802.jpeg
+public/images/3.jpeg
+public/images/4.jpeg
+public/images/735705289180119823.jpeg
+
+# Local development and Vercel metadata
+.git/**
+.next/**
+node_modules/**

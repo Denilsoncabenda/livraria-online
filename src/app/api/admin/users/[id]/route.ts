@@ -7,6 +7,11 @@ import { prisma } from "@/lib/prisma";
 import { validateOrigin, getSafeErrorMessage } from "@/lib/security";
 import { logAudit, extractClientInfo } from "@/lib/audit-log";
 import { buildAccountStatusNotification, notifyUserSafely } from "@/lib/notifications";
+import {
+  lockActiveAdmins,
+  lockAdminUserForUpdate,
+  lockAdminUserMutationMutex,
+} from "@/lib/transaction-locks";
 
 export const dynamic = "force-dynamic";
 
@@ -180,16 +185,10 @@ export async function PATCH(
 
     const result = await prisma.$transaction(
       async (tx) => {
-        const target = await tx.user.findUnique({
-          where: { id: targetId },
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            role: true,
-            isActive: true,
-          },
-        });
+        // Uma linha estável serializa rebaixamentos/desactivações de administradores.
+        await lockAdminUserMutationMutex(tx);
+
+        const target = await lockAdminUserForUpdate(tx, targetId);
 
         if (!target) {
           throw new AdminUserActionError("Utilizador não encontrado", 404);
@@ -215,14 +214,8 @@ export async function PATCH(
 
         // Protecção do último administrador activo (cobre desactivação ou rebaixamento)
         if (target.role === "ADMIN" && target.isActive && (nextRole !== "ADMIN" || !nextIsActive)) {
-          const otherActiveAdmins = await tx.user.count({
-            where: {
-              role: "ADMIN",
-              isActive: true,
-              id: { not: target.id },
-            },
-          });
-
+          const activeAdminIds = await lockActiveAdmins(tx);
+          const otherActiveAdmins = activeAdminIds.filter((id) => id !== target.id).length;
           if (otherActiveAdmins === 0) {
             throw new AdminUserActionError(
               "Operação bloqueada: o sistema deve manter pelo menos um administrador activo.",
@@ -251,7 +244,7 @@ export async function PATCH(
         return { previous: target, updated };
       },
       {
-        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
       }
     );
 

@@ -6,6 +6,20 @@ import bcrypt from "bcryptjs";
 import { prisma } from "./prisma";
 import { rateLimit } from "./rate-limit";
 import { logAudit, extractClientInfo } from "./audit-log";
+import {
+  FIRST_ADMIN_BOOTSTRAP_KEY,
+  isInstallationAuthenticationEnabled,
+} from "./installation-mode";
+
+async function isAuthenticationAvailable(): Promise<boolean> {
+  return isInstallationAuthenticationEnabled(async () => {
+    const marker = await prisma.installationBootstrap.findUnique({
+      where: { key: FIRST_ADMIN_BOOTSTRAP_KEY },
+      select: { key: true },
+    });
+    return marker !== null;
+  });
+}
 
 export const authOptions: NextAuthOptions = {
   session: {
@@ -29,14 +43,7 @@ export const authOptions: NextAuthOptions = {
             allowDangerousEmailAccountLinking: true,
           }),
         ]
-      : [
-          // Fallback provider se as chaves ainda não estiverem preenchidas no .env
-          GoogleProvider({
-            clientId: process.env.GOOGLE_CLIENT_ID || "dummy_google_client_id",
-            clientSecret: process.env.GOOGLE_CLIENT_SECRET || "dummy_google_client_secret",
-            allowDangerousEmailAccountLinking: true,
-          }),
-        ]),
+      : []),
     CredentialsProvider({
       name: "Credentials",
       credentials: {
@@ -45,6 +52,7 @@ export const authOptions: NextAuthOptions = {
       },
       async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) return null;
+        if (!(await isAuthenticationAvailable())) return null;
 
         const emailClean = credentials.email.toLowerCase().trim();
         const clientInfo = extractClientInfo(req);
@@ -170,6 +178,8 @@ export const authOptions: NextAuthOptions = {
   },
   callbacks: {
     async signIn({ user, account, profile }) {
+      if (!(await isAuthenticationAvailable())) return false;
+
       if (account?.provider === "google") {
         if (!user?.email) return false;
         const emailClean = user.email.toLowerCase().trim();
@@ -280,7 +290,7 @@ export const authOptions: NextAuthOptions = {
       return token;
     },
     async session({ session, token }) {
-      if (!token?.id || token.isActive === false) {
+      if (!(await isAuthenticationAvailable()) || !token?.id || token.isActive === false) {
         return null as any;
       }
       if (session.user) {

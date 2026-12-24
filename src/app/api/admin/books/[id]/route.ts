@@ -13,6 +13,7 @@ import {
   saveBookFile,
   saveCoverFile,
   validateUploadedFile,
+  validateStoredBlobFile,
 } from "@/lib/storage";
 
 // Força execução dinâmica em runtime — nunca pré-renderiza durante o build
@@ -91,19 +92,25 @@ export async function PUT(
     const { title, author, category, price, format, description, pages } = parsedMeta.data;
 
     const bookFile = formData.get("bookFile") as File | null;
+    const uploadedBookUrl = formData.get("bookFileUrl");
     const coverFile = formData.get("coverFile") as File | null;
+    const uploadedCoverUrl = formData.get("coverFileUrl");
     const removeCover = formData.get("removeCover") === "true";
 
     // 2. Validar novos ficheiros ANTES de gravar qualquer ficheiro
     const validatedBook =
       bookFile && bookFile.size > 0
         ? await validateUploadedFile(bookFile, "book", format)
-        : null;
+        : typeof uploadedBookUrl === "string"
+          ? await validateStoredBlobFile(uploadedBookUrl, "book", format)
+          : null;
 
     const validatedCover =
       !removeCover && coverFile && coverFile.size > 0
         ? await validateUploadedFile(coverFile, "cover")
-        : null;
+        : !removeCover && typeof uploadedCoverUrl === "string"
+          ? await validateStoredBlobFile(uploadedCoverUrl, "cover")
+          : null;
 
     // 3. Guardar novos ficheiros
     let fileUrl = existingBook.fileUrl;
@@ -115,6 +122,9 @@ export async function PUT(
         validatedBook.buffer
       );
       fileUrl = newlyUploadedBookUrl;
+    } else if (typeof uploadedBookUrl === "string" && validatedBook) {
+      newlyUploadedBookUrl = uploadedBookUrl;
+      fileUrl = uploadedBookUrl;
     }
 
     let coverUrl = existingBook.coverUrl;
@@ -128,6 +138,9 @@ export async function PUT(
         validatedCover.buffer
       );
       coverUrl = newlyUploadedCoverUrl;
+    } else if (typeof uploadedCoverUrl === "string" && validatedCover) {
+      newlyUploadedCoverUrl = uploadedCoverUrl;
+      coverUrl = uploadedCoverUrl;
     }
 
     // 4. Persistir atualização na BD antes de apagar ficheiros antigos

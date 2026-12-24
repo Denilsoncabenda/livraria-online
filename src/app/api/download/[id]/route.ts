@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { bookFileExists, getBookFilePath, isRemoteUrl } from "@/lib/storage";
+import { bookFileExists, getBookFilePath, getStoredBookResponse, isRemoteUrl } from "@/lib/storage";
 import { verifyBookAccessToken } from "@/lib/signed-url";
 import { isAllowedReferer, getSafeErrorMessage } from "@/lib/security";
 import { logAudit, extractClientInfo } from "@/lib/audit-log";
@@ -122,26 +122,19 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     const contentType = livro.format === "PDF" ? "application/pdf" : "application/epub+zip";
     const contentDisposition = `attachment; filename="${sanitizedTitle}.${livro.format.toLowerCase()}"`;
 
-    // Vercel Blob: redirecionar para URL pública com headers de download
+    // Blob público legado e Blob privado novo são sempre enviados por esta rota autorizada.
     if (isRemoteUrl(livro.fileUrl)) {
-      const blobResponse = await fetch(livro.fileUrl);
-      if (!blobResponse.ok) {
-        return NextResponse.json({ erro: "Arquivo não encontrado no servidor" }, { status: 404 });
-      }
-
-      const blobBuffer = await blobResponse.arrayBuffer();
-      return new Response(blobBuffer, {
-        status: 200,
-        headers: {
-          "Content-Type": contentType,
-          "Content-Length": blobBuffer.byteLength.toString(),
-          "Content-Disposition": contentDisposition,
-          "Cache-Control": "private, no-cache, no-store, must-revalidate",
-          "X-Content-Type-Options": "nosniff",
-        },
+      const stored = await getStoredBookResponse(livro.fileUrl);
+      const responseHeaders = new Headers({
+        'Content-Type': contentType,
+        'Content-Disposition': contentDisposition,
+        'Cache-Control': 'private, no-cache, no-store, must-revalidate',
+        'X-Content-Type-Options': 'nosniff',
       });
+      const contentLength = stored.headers.get('content-length');
+      if (contentLength) responseHeaders.set('content-length', contentLength);
+      return new Response(stored.body, { status: 200, headers: responseHeaders });
     }
-
     // Ficheiro local (desenvolvimento)
     const filePath = getBookFilePath(livro.fileUrl);
     const buffer = fs.readFileSync(filePath);

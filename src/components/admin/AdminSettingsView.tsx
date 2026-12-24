@@ -24,6 +24,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import {
+  isDirectBlobUploadEnabled,
+  uploadAdminFile,
+  verifyAdminBlobUpload,
+} from "@/lib/blob-upload";
 import { HeroSlide } from "@/lib/types/banners";
 import { PlatformSettings, DEFAULT_SETTINGS } from "@/lib/types/settings";
 import { useTheme } from "@/components/providers/ThemeProvider";
@@ -80,6 +85,16 @@ export function AdminSettingsView({ initialSlides, initialSettings }: AdminSetti
 
     setUploadingBannerIdx(index);
     try {
+      if (await isDirectBlobUploadEnabled()) {
+        const imageUrl = await uploadAdminFile(file, "cover");
+        await verifyAdminBlobUpload(imageUrl, "cover");
+        updateSlideField(index, "imageUrl", imageUrl);
+        toast.success("Imagem do banner carregada com sucesso!", {
+          description: "Lembre-se de clicar em 'Salvar Alterações' para publicar.",
+        });
+        return;
+      }
+
       const formData = new FormData();
       formData.append("file", file);
       formData.append("type", "cover"); // Salva na pasta pública /uploads

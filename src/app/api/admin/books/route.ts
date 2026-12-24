@@ -13,6 +13,7 @@ import {
   saveBookFile,
   saveCoverFile,
   validateUploadedFile,
+  validateStoredBlobFile,
 } from "@/lib/storage";
 
 // Força execução dinâmica em runtime — nunca pré-renderiza durante o build
@@ -49,9 +50,11 @@ export async function POST(req: NextRequest) {
     const { title, author, category, price, format, description, pages } = parsedMeta.data;
 
     const bookFile = formData.get("bookFile") as File | null;
+    const uploadedBookUrl = formData.get("bookFileUrl");
     const coverFile = formData.get("coverFile") as File | null;
+    const uploadedCoverUrl = formData.get("coverFileUrl");
 
-    if (!bookFile || bookFile.size === 0) {
+    if ((!bookFile || bookFile.size === 0) && typeof uploadedBookUrl !== "string") {
       return NextResponse.json(
         { erro: "Anexe o arquivo digital do livro (PDF ou EPUB)" },
         { status: 400 }
@@ -59,19 +62,30 @@ export async function POST(req: NextRequest) {
     }
 
     // 2. Validar todos os ficheiros ANTES de gravar qualquer ficheiro em disco/Blob
-    const validatedBook = await validateUploadedFile(bookFile, "book", format);
+    const validatedBook =
+      bookFile && bookFile.size > 0
+        ? await validateUploadedFile(bookFile, "book", format)
+        : await validateStoredBlobFile(uploadedBookUrl as string, "book", format);
     const validatedCover =
       coverFile && coverFile.size > 0
         ? await validateUploadedFile(coverFile, "cover")
-        : null;
+        : typeof uploadedCoverUrl === "string"
+          ? await validateStoredBlobFile(uploadedCoverUrl, "cover")
+          : null;
 
     // 3. Guardar ficheiros validados
-    const uniqueBookFileName = buildUniqueFileName(bookFile.name);
-    createdBookUrl = await saveBookFile(bookFile, uniqueBookFileName, validatedBook.buffer);
+    if (bookFile && bookFile.size > 0) {
+      const uniqueBookFileName = buildUniqueFileName(bookFile.name);
+      createdBookUrl = await saveBookFile(bookFile, uniqueBookFileName, validatedBook.buffer);
+    } else {
+      createdBookUrl = uploadedBookUrl as string;
+    }
 
     if (coverFile && validatedCover) {
       const uniqueCoverFileName = buildUniqueFileName(coverFile.name);
       createdCoverUrl = await saveCoverFile(coverFile, uniqueCoverFileName, validatedCover.buffer);
+    } else if (typeof uploadedCoverUrl === "string" && validatedCover) {
+      createdCoverUrl = uploadedCoverUrl;
     }
 
     // 4. Criar registro no banco

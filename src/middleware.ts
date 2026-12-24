@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { parseInstallationMode } from "@/lib/installation-mode";
 
 export async function middleware(req: NextRequest) {
   const token = await getToken({
@@ -9,7 +10,8 @@ export async function middleware(req: NextRequest) {
   });
 
   const { pathname } = req.nextUrl;
-  const isActiveAccount = token?.isActive !== false;
+  const installationMode = parseInstallationMode(process.env.INSTALLATION_MODE);
+  const isActiveAccount = installationMode === "auto" && token?.isActive !== false;
   const role = isActiveAccount ? (token?.role as string | undefined) : undefined;
   const isAuthenticated = Boolean(token) && isActiveAccount;
   const isAdmin = role === "ADMIN";

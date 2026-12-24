@@ -7,6 +7,7 @@ import { authOptions } from "@/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
 import { validateOrigin, validatePasswordPolicy, getSafeErrorMessage } from "@/lib/security";
 import { logAudit, extractClientInfo } from "@/lib/audit-log";
+import { FIRST_ADMIN_BOOTSTRAP_KEY, isInstallationAuthenticationEnabled } from "@/lib/installation-mode";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,17 @@ export async function POST(req: NextRequest) {
         { erro: `Muitas tentativas de registo. Aguarde ${rl.retryAfterSeconds || 600} segundos.` },
         { status: 429 }
       );
+    }
+
+    const authenticationEnabled = await isInstallationAuthenticationEnabled(async () => {
+      const marker = await prisma.installationBootstrap.findUnique({
+        where: { key: FIRST_ADMIN_BOOTSTRAP_KEY },
+        select: { key: true },
+      });
+      return marker !== null;
+    });
+    if (!authenticationEnabled) {
+      return NextResponse.json({ erro: "A instalação ainda não está aberta para autenticação" }, { status: 503 });
     }
 
     // 3. Bloqueia utilizadores já autenticados

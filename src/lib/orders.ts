@@ -5,6 +5,7 @@ import { getStoredSettings } from "./settings";
 import { logAudit, DeviceInfo } from "./audit-log";
 import { buildOrderReceivedNotification, buildOrderStatusNotification, createNotification } from "./notifications";
 import { applyPurchaseHistory } from "./book-entitlement";
+import { lockUserForOrderCreation } from "./transaction-locks";
 
 export class OrderDomainError extends Error {
   status: number;
@@ -60,14 +61,12 @@ export async function createOrderForUser(input: CreateOrderInput) {
 
   const txResult = await prisma.$transaction(
     async (tx) => {
-      const dbUser = await tx.user.findUnique({
-        where: { id: input.userId },
-        select: { id: true, role: true, isActive: true, name: true, email: true },
-      });
-
+      // Serializa criações do mesmo utilizador antes de ler pedidos ou aquisições.
+      const dbUser = await lockUserForOrderCreation(tx, input.userId);
       if (!dbUser || !dbUser.isActive) {
         throw new OrderDomainError("Conta inactiva ou não encontrada.", 403);
       }
+
       if (dbUser.role === "ADMIN") {
         throw new OrderDomainError(
           "Administradores não podem efectuar compras através da conta administrativa.",
@@ -256,7 +255,7 @@ export async function createOrderForUser(input: CreateOrderInput) {
       return { order: createdOrder, idempotent: false };
     },
     {
-      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
     }
   );
 

@@ -1,6 +1,20 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  experimental: {
+    outputFileTracingExcludes: {
+      "/**": [
+        "./storage/**/*",
+        "./public/uploads/**/*",
+        "./public/images/1103874558716434362.jpeg",
+        "./public/images/2.jpeg",
+        "./public/images/23784704278150802.jpeg",
+        "./public/images/3.jpeg",
+        "./public/images/4.jpeg",
+        "./public/images/735705289180119823.jpeg",
+      ],
+    },
+  },
   poweredByHeader: false, // Remove cabeçalho X-Powered-By: Next.js para dificultar reconhecimento de stack
   images: {
     remotePatterns: [

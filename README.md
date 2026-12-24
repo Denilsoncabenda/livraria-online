@@ -1,80 +1,73 @@
 # Livraria Online
 
-Sistema de venda/biblioteca de livros: catalogo, leitura online, biblioteca pessoal e download.
+Aplicacao Next.js para catalogo, biblioteca pessoal, leitura, compras, pedidos, notificacoes e gestao administrativa.
 
 ## Stack
 
-- **Frontend + Backend:** Next.js 14 (App Router), rotas de API em `src/app/api`
-- **Banco de dados:** MySQL
-- **ORM:** Prisma
-- **Autenticacao:** NextAuth.js (login por email/senha)
-- **Leitura de livros:** react-pdf (PDF); adapte para epub.js se usar EPUB
+- Next.js 14 App Router e React 18
+- Prisma 5 com MySQL ou TiDB
+- NextAuth v4 com password e Google OAuth opcional
+- Vercel Blob publico para capas/banners e privado para livros
+- Resend opcional para entrega de notificacoes por email
 
-## Como comecar
+## Nova instalacao
 
-1. Instalar dependencias:
+Use uma base MySQL/TiDB nova e vazia. Nao importe dumps, backups, configuracoes, utilizadores, livros ou ficheiros da instalacao anterior. As migrations criam o schema e `installation_bootstrap`; nao carregam dados de exemplo. O schema usa chaves estrangeiras; a documentacao TiDB indica suporte desde 6.6 e disponibilidade geral desde 8.5, portanto prefira TiDB 8.5+ e confirme a configuracao do fornecedor.
+
+1. Instale dependencias e prepare o ambiente local a partir de `.env.example`.
+2. Gere um `NEXTAUTH_SECRET` aleatorio com pelo menos 32 caracteres. Configure `DATABASE_URL` para a base nova.
+3. Na Vercel, mantenha `INSTALLATION_MODE=locked` e active Deployment Protection enquanto prepara o schema e o primeiro administrador.
+4. Aplique apenas as migrations versionadas, depois de confirmar manualmente o host e o nome da nova base:
+
    ```bash
-   npm install
+   npx prisma migrate deploy
    ```
 
-2. Configurar o banco de dados:
-   - Crie um banco MySQL, por exemplo `livraria_online`
-   - Copie `.env.example` para `.env` e ajuste `DATABASE_URL`
+5. Execute o bootstrap uma vez num terminal controlado, apontado para a mesma base. Defina temporariamente `BOOTSTRAP_ADMIN_CONFIRM=CREATE_FIRST_ADMIN`, o nome exacto em `BOOTSTRAP_ADMIN_DATABASE_NAME`, `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_EMAIL` e `BOOTSTRAP_ADMIN_PASSWORD`; depois execute:
 
-3. Rodar as migrations:
    ```bash
-   npx prisma migrate dev --name init
+   npm run bootstrap:admin
    ```
 
-4. Rodar o projeto:
-   ```bash
-   npm run dev
-   ```
+   O comando exige confirmacao explicita, compara o nome da base em `DATABASE_URL`, valida password e recusa qualquer linha existente nas 11 tabelas da aplicacao. Insere o marcador tecnico e o administrador na mesma transacao. Nao cria livros nem auditoria.
 
-## Estrutura de pastas
+6. Remova as variaveis temporarias de bootstrap. Mantenha `ADMIN_REGISTRATION_ENABLED=false` e `ADMIN_REGISTRATION_SECRET` vazio. Mude `INSTALLATION_MODE` para `auto` e retire Deployment Protection apenas quando a verificacao operacional estiver concluida.
 
-```text
-src/
-  app/
-    (auth)/          -> paginas de login e registro
-    (main)/          -> paginas publicas: catalogo, biblioteca, leitor
-    api/             -> rotas de backend (livros, biblioteca, download, upload, auth)
-  components/        -> componentes React reutilizaveis
-  lib/               -> prisma client, auth config, storage helper
-  types/             -> tipos TypeScript compartilhados
-prisma/
-  schema.prisma      -> modelos do banco (User, Book, UserBook)
-storage/
-  books/             -> arquivos locais dos livros em desenvolvimento
+O seed configurado no Prisma e apenas um alias deste bootstrap protegido; nao existe seed de livros ou utilizadores ficticios. Nunca passe os segredos de bootstrap ao build ou a variaveis persistentes da Vercel.
+
+## Variaveis de ambiente
+
+| Variavel | Uso |
+| --- | --- |
+| `DATABASE_URL` | Obrigatoria: ligacao apenas a nova base MySQL/TiDB. |
+| `NEXTAUTH_URL`, `NEXTAUTH_SECRET` | Obrigatorias para autenticacao; o segredo deve ter pelo menos 32 caracteres. |
+| `INSTALLATION_MODE` | `locked` bloqueia sessoes e logins; `auto` exige marcador de bootstrap. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Opcionais em conjunto. Sem ambas, Google OAuth nao e registado. |
+| `BLOB_READ_WRITE_TOKEN` | Opcional ate usar Blob publico para capas e banners. |
+| `PRIVATE_BOOKS_BLOB_READ_WRITE_TOKEN` | Opcional ate usar Blob privado para PDFs/EPUBs. |
+| `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `CRON_SECRET` | Opcionais para envio agendado de emails da outbox. |
+| `BOOTSTRAP_ADMIN_*` | Temporarias para a execucao local unica; remover imediatamente depois. |
+| `ADMIN_REGISTRATION_ENABLED`, `ADMIN_REGISTRATION_SECRET` | Registo administrativo publico permanece desligado. O bootstrap CLI nao usa esta rota. |
+| `BOOKS_STORAGE_PATH` | Apenas desenvolvimento local; usar uma pasta nova, nunca a pasta antiga. |
+| `ALLOWED_ORIGINS` | Opcional; origens adicionais separadas por virgula. |
+
+Configure os valores permanentes separadamente em Development, Preview e Production. Use bases e segredos isolados por ambiente. Preview nao deve apontar para a base de Production. A Vercel fornece variaveis como `VERCEL`, `VERCEL_ENV` e `VERCEL_URL`; nao as copie manualmente. Nunca configure as variaveis temporarias de bootstrap na Vercel.
+
+## Armazenamento
+
+- Em desenvolvimento, livros novos usam `BOOKS_STORAGE_PATH` (por defeito `storage/books-current`) e capas podem usar `public/uploads`.
+- Na Vercel, uploads novos usam o fluxo directo do browser para Blob. Livros ficam privados e capas/banners publicos, com tokens separados.
+- A rota de leitura/download verifica sessao, estado activo, permissao e compra antes de servir ficheiros privados. O acesso e revalidado em cada pedido de stream, incluindo Range.
+- O arranque nao le `storage/hero-banners.json`, `storage/platform-settings.json`, PDFs antigos ou backups. Banners e definicoes iniciais usam defaults presentes no codigo; depois podem ser guardados na base nova.
+
+## Validacao local
+
+```bash
+npm test
+npx tsc --noEmit --incremental false
+npx prisma validate
+npx prisma generate
+npm run build
 ```
 
-## Fluxo de leitura/download
-
-- Em desenvolvimento, os arquivos dos livros ficam fora da pasta `public/`, em `storage/books`.
-- Em producao na Vercel, os livros e capas devem ser gravados no Vercel Blob.
-- A rota `/api/download/[id]` verifica se o usuario esta logado e comprou o livro antes de liberar o arquivo.
-- A leitura online (`/ler/[id]`) usa a API de stream para nao expor diretamente um arquivo local.
-
-## Deploy na Vercel
-
-- A Vercel nao permite gravar arquivos persistentes dentro de `/var/task`; esse filesystem e somente leitura.
-- Para upload de livros e capas em producao, crie/conecte um Blob Store no dashboard da Vercel em `Storage -> Blob -> Connect Project`.
-- Confirme que a variavel `BLOB_READ_WRITE_TOKEN` foi adicionada nas variaveis de ambiente do projeto e faca um novo deploy.
-- Sem `BLOB_READ_WRITE_TOKEN`, o upload em producao retorna um erro de configuracao em vez de tentar gravar em `storage/books`.
-
-## Notificacoes e e-mail
-
-- As notificacoes internas ficam guardadas no MySQL e aparecem no centro de notificacoes do utilizador ou administrador.
-- Os e-mails ficam numa outbox persistente. O processador pode ser executado em `/api/internal/notification-deliveries` com `Authorization: Bearer <CRON_SECRET>` ou manualmente no painel administrativo.
-- Para envio real, configure `RESEND_API_KEY`, `RESEND_FROM_EMAIL` com um remetente de dominio verificado e `CRON_SECRET`. Sem estas variaveis, as notificacoes internas continuam disponiveis e as entregas mostram falha/pendencia.
-- Configure um agendador externo para chamar o endpoint a cada minuto; cada execucao processa ate 25 entregas e repete falhas com atraso progressivo.
-- A migration `20261223120000_add_notifications_and_outbox` e aditiva. Aplique-a no banco local de desenvolvimento antes de usar o sistema.
-
-## Proximos passos sugeridos
-
-- [ ] Implementar paginas de login/registro (`(auth)/login`, `(auth)/register`)
-- [ ] Implementar `BookReader.tsx` com react-pdf
-- [ ] Implementar pagina de biblioteca pessoal (`(main)/biblioteca`)
-- [ ] Adicionar checkout/pagamento (Stripe, Mercado Pago, etc.) para liberar `purchased: true`
-- [ ] Proteger rotas de admin (upload, criacao de livro) por `role`
-- [x] Usar Vercel Blob para storage persistente em producao
+Os testes unitarios nao substituem testes reais com bases MySQL e TiDB descartaveis. Nao execute migrate, seed ou bootstrap sem confirmar o destino da ligacao. `.vercelignore`, Output File Tracing e a verificacao dos manifests NFT no fim do build excluem referencias aos ficheiros antigos; confirme tambem o manifesto do Vercel CLI quando estiver disponivel.

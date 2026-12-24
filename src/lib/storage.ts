@@ -1,15 +1,15 @@
-import { del, put } from "@vercel/blob";
+import { del, get, put } from "@vercel/blob";
 import fs from "fs";
 import path from "path";
 import zlib from "zlib";
 import { z } from "zod";
 import { prisma } from "./prisma";
 
-const BOOKS_STORAGE_PATH = process.env.BOOKS_STORAGE_PATH || "./storage/books";
+const BOOKS_STORAGE_PATH = process.env.BOOKS_STORAGE_PATH || "./storage/books-current";
 const BOOKS_ROOT = path.resolve(process.cwd(), BOOKS_STORAGE_PATH);
 const PUBLIC_UPLOADS_ROOT = path.resolve(process.cwd(), "public", "uploads");
-const BANNERS_FILE_PATH = path.resolve(process.cwd(), "storage", "hero-banners.json");
 const BANNERS_SETTINGS_KEY = "HERO_BANNERS";
+const PRIVATE_BOOKS_BLOB_TOKEN_ENV = "PRIVATE_BOOKS_BLOB_READ_WRITE_TOKEN";
 
 export const MAX_BOOK_SIZE_BYTES = 50 * 1024 * 1024;
 export const MAX_COVER_SIZE_BYTES = 5 * 1024 * 1024;
@@ -23,7 +23,7 @@ const MAX_EPUB_MIMETYPE_BYTES = 256;
 export class StorageConfigurationError extends Error {
   constructor() {
     super(
-      "Armazenamento de arquivos nao configurado na Vercel. Crie um Vercel Blob Store e defina BLOB_READ_WRITE_TOKEN nas variaveis de ambiente do projeto."
+      "Armazenamento Vercel Blob não configurado para este tipo de ficheiro."
     );
     this.name = "StorageConfigurationError";
   }
@@ -133,6 +133,17 @@ export function isVercelRuntime(): boolean {
 
 export function isVercelBlobEnabled(): boolean {
   return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+}
+
+export function isPrivateBooksBlobEnabled(): boolean {
+  return Boolean(process.env[PRIVATE_BOOKS_BLOB_TOKEN_ENV]);
+}
+
+function getBlobToken(kind: "book" | "cover", access: "private" | "public"): string | undefined {
+  if (kind === "book" && access === "private") {
+    return process.env[PRIVATE_BOOKS_BLOB_TOKEN_ENV];
+  }
+  return process.env.BLOB_READ_WRITE_TOKEN;
 }
 
 export function sanitizeFileName(name: string): string {
@@ -489,14 +500,20 @@ export async function saveBookFile(
   preloadedBuffer?: Buffer
 ): Promise<string> {
   const buffer = preloadedBuffer ?? Buffer.from(await bookFile.arrayBuffer());
+  const token = getBlobToken("book", "private");
 
-  if (isVercelBlobEnabled()) {
+  if (token) {
     const blob = await put(`books/${uniqueFileName}`, buffer, {
-      access: "public",
+      access: "private",
+      token,
       addRandomSuffix: false,
       contentType: bookFile.type || undefined,
     });
     return blob.url;
+  }
+
+  if (isVercelRuntime()) {
+    throw new StorageConfigurationError();
   }
 
   await writeLocalBuffer(buffer, BOOKS_ROOT, uniqueFileName);
@@ -509,18 +526,152 @@ export async function saveCoverFile(
   preloadedBuffer?: Buffer
 ): Promise<string> {
   const buffer = preloadedBuffer ?? Buffer.from(await coverFile.arrayBuffer());
+  const token = getBlobToken("cover", "public");
 
-  if (isVercelBlobEnabled()) {
+  if (token) {
     const blob = await put(`covers/${uniqueFileName}`, buffer, {
       access: "public",
+      token,
       addRandomSuffix: false,
       contentType: coverFile.type || undefined,
     });
     return blob.url;
   }
 
+  if (isVercelRuntime()) {
+    throw new StorageConfigurationError();
+  }
+
   await writeLocalBuffer(buffer, PUBLIC_UPLOADS_ROOT, uniqueFileName);
   return `/uploads/${uniqueFileName}`;
+}
+
+export function getVercelBlobAccess(fileUrl: string): "private" | "public" | null {
+  try {
+    const parsed = new URL(fileUrl);
+    if (parsed.protocol !== "https:") return null;
+    if (parsed.hostname.endsWith(".private.blob.vercel-storage.com")) return "private";
+    if (parsed.hostname.endsWith(".public.blob.vercel-storage.com")) return "public";
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function isPrivateBookBlobUrl(fileUrl: string): boolean {
+  return getVercelBlobAccess(fileUrl) === "private" && isAuthorizedVercelBlobUrl(fileUrl, "book");
+}
+
+export async function getStoredBookResponse(
+  fileUrl: string,
+  rangeHeader?: string | null
+): Promise<{
+  body: ReadableStream<Uint8Array>;
+  status: number;
+  headers: { get(name: string): string | null };
+}> {
+  const access = getVercelBlobAccess(fileUrl);
+  if (!access || !isAuthorizedVercelBlobUrl(fileUrl, "book")) {
+    throw new FileValidationError("URL de armazenamento inválido");
+  }
+
+  const requestHeaders: Record<string, string> = {};
+  if (rangeHeader && /^bytes=\d*-\d*$/.test(rangeHeader)) {
+    requestHeaders.range = rangeHeader;
+  }
+
+  if (access === "private") {
+    const token = getBlobToken("book", access);
+    if (!token) throw new StorageConfigurationError();
+    const blob = await get(fileUrl, { access, token, headers: requestHeaders });
+    if (!blob || blob.statusCode !== 200) {
+      throw new FileValidationError("Arquivo não encontrado no armazenamento");
+    }
+    return {
+      body: blob.stream,
+      status: blob.headers.get("content-range") ? 206 : 200,
+      headers: blob.headers,
+    };
+  }
+
+  const response = await fetch(fileUrl, { headers: requestHeaders, cache: "no-store" });
+  if (!response.ok || !response.body) {
+    throw new FileValidationError("Arquivo não encontrado no armazenamento");
+  }
+  return { body: response.body, status: response.status, headers: response.headers };
+}
+
+async function readVercelBlobBuffer(
+  fileUrl: string,
+  kind: "book" | "cover",
+  requiredAccess?: "private" | "public"
+): Promise<{ buffer: Buffer; fileName: string; mimeType: string }> {
+  const access = getVercelBlobAccess(fileUrl);
+  if (!access || !isAuthorizedVercelBlobUrl(fileUrl, kind)) {
+    throw new FileValidationError("URL de armazenamento invÃ¡lido");
+  }
+  if (requiredAccess && access !== requiredAccess) {
+    throw new FileValidationError(
+      kind === "book"
+        ? "O arquivo de livro deve estar num Vercel Blob privado"
+        : "A capa deve estar num Vercel Blob pÃºblico"
+    );
+  }
+
+  const fileName = sanitizeFileName(decodeURIComponent(new URL(fileUrl).pathname.split("/").pop() || ""));
+  const maxSize = kind === "book" ? MAX_BOOK_SIZE_BYTES : MAX_COVER_SIZE_BYTES;
+  let body: ReadableStream<Uint8Array> | null = null;
+  let mimeType = "";
+
+  if (access === "private") {
+    const token = getBlobToken(kind, access);
+    if (!token) throw new StorageConfigurationError();
+    const blob = await get(fileUrl, { access, token });
+    if (!blob || blob.statusCode !== 200) {
+      throw new FileValidationError("Arquivo nÃ£o encontrado no armazenamento");
+    }
+    if (blob.blob.size > maxSize) {
+      throw new FileValidationError(`Arquivo muito grande. MÃ¡ximo permitido: ${maxSize / (1024 * 1024)}MB`);
+    }
+    body = blob.stream;
+    mimeType = blob.blob.contentType;
+  } else {
+    const response = await fetch(fileUrl, { cache: "no-store" });
+    if (!response.ok) throw new FileValidationError("Arquivo nÃ£o encontrado no armazenamento");
+    const contentLength = Number(response.headers.get("content-length") || 0);
+    if (contentLength > maxSize) {
+      throw new FileValidationError(`Arquivo muito grande. MÃ¡ximo permitido: ${maxSize / (1024 * 1024)}MB`);
+    }
+    body = response.body;
+    mimeType = response.headers.get("content-type") || "";
+  }
+
+  if (!body) throw new FileValidationError("Arquivo não encontrado no armazenamento");
+  const buffer = Buffer.from(await new Response(body).arrayBuffer());
+  if (buffer.length > maxSize) {
+    throw new FileValidationError(`Arquivo muito grande. MÃ¡ximo permitido: ${maxSize / (1024 * 1024)}MB`);
+  }
+  return {
+    buffer,
+    fileName,
+    mimeType,
+  };
+}
+
+export async function validateStoredBlobFile(
+  fileUrl: string,
+  kind: "book" | "cover",
+  expectedBookFormat?: "PDF" | "EPUB"
+): Promise<{ buffer: Buffer; detectedFormat: "PDF" | "EPUB" | "JPEG" | "PNG" | "WEBP" }> {
+  const { buffer, fileName, mimeType } = await readVercelBlobBuffer(
+    fileUrl,
+    kind,
+    kind === "book" ? "private" : "public"
+  );
+  const fileBytes = new Uint8Array(buffer.length);
+  fileBytes.set(buffer);
+  const file = new File([fileBytes], fileName, { type: mimeType });
+  return validateUploadedFile(file, kind, expectedBookFormat);
 }
 
 function isAuthorizedVercelBlobUrl(fileUrl: string, kind: "book" | "cover"): boolean {
@@ -597,7 +748,7 @@ async function isFileReferencedAnywhere(
     return count > 0;
   }
 
-  // kind === "cover": verifica livros E banners (BD + fallback JSON)
+  // Covers are referenced only by books and banner settings in the database.
   const bookCount = await prisma.book.count({ where: { coverUrl: fileUrl } });
   if (bookCount > 0) return true;
 
@@ -611,20 +762,12 @@ async function isFileReferencedAnywhere(
     }
   }
 
-  if (fs.existsSync(BANNERS_FILE_PATH)) {
-    const raw = fs.readFileSync(BANNERS_FILE_PATH, "utf-8");
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.some((s: any) => s?.imageUrl === fileUrl)) {
-      return true;
-    }
-  }
-
   return false;
 }
 
 /**
  * Remove um ficheiro físico apenas após confirmar que não está referenciado
- * em nenhum livro ou banner (BD + fallback JSON) e respeitando proteções de caminho.
+ * em nenhum livro ou banner da base de dados e respeitando proteções de caminho.
  * Nunca lança erro para não invalidar uma operação de BD já concluída.
  */
 export async function deleteStoredFileIfUnreferenced(
@@ -664,10 +807,13 @@ async function deletePhysicalFileOnly(
 ): Promise<boolean> {
   try {
     if (isRemoteUrl(fileUrl)) {
-      if (!isVercelBlobEnabled() || !isAuthorizedVercelBlobUrl(fileUrl, kind)) {
+      const access = getVercelBlobAccess(fileUrl);
+      if (!access || !isAuthorizedVercelBlobUrl(fileUrl, kind)) {
         return false;
       }
-      await del(fileUrl);
+      const token = getBlobToken(kind, access);
+      if (!token) return false;
+      await del(fileUrl, { token });
       return true;
     }
 

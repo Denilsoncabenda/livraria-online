@@ -5,12 +5,6 @@
  * com IP, dispositivo, navegador, sistema operativo e localização (Cidade e País).
  */
 
-import fs from "fs";
-import path from "path";
-
-const AUDIT_LOG_DIR = path.join(process.cwd(), "storage", "logs");
-const AUDIT_LOG_FILE = path.join(AUDIT_LOG_DIR, "admin-audit.log");
-
 export type AuditAction =
   | "AUTH_LOGIN_SUCCESS"
   | "AUTH_LOGIN_FAILED"
@@ -75,12 +69,6 @@ const COUNTRY_NAMES: Record<string, string> = {
   ZA: "África do Sul",
   NA: "Namíbia",
 };
-
-function ensureLogDir() {
-  if (!fs.existsSync(AUDIT_LOG_DIR)) {
-    fs.mkdirSync(AUDIT_LOG_DIR, { recursive: true });
-  }
-}
 
 /**
  * Analisa a string de User-Agent e retorna informações detalhadas sobre o dispositivo.
@@ -178,14 +166,9 @@ export function extractClientInfo(headersOrReq: any): {
 
 import { prisma } from "./prisma";
 
-/**
- * Grava uma entrada no log de auditoria do sistema:
- * 1. Tenta salvar no banco de dados (Prisma AuditLog) para persistência garantida na nuvem
- * 2. Em dev, também tenta espelhar no arquivo admin-audit.log
- */
+/** Grava entradas de auditoria na tabela AuditLog. */
 export async function logAudit(entry: AuditLogEntry): Promise<void> {
   try {
-    // 1. Grava no banco de dados
     await prisma.auditLog.create({
       data: {
         action: entry.action,
@@ -202,21 +185,8 @@ export async function logAudit(entry: AuditLogEntry): Promise<void> {
         timestamp: entry.timestamp ? new Date(entry.timestamp) : new Date(),
       },
     });
-  } catch (error) {
-    // Silencia falha se banco não estiver acessível
-  }
-
-  // 2. Tenta gravar em arquivo se o filesystem permitir (dev)
-  try {
-    ensureLogDir();
-    const line =
-      JSON.stringify({
-        ...entry,
-        timestamp: entry.timestamp || new Date().toISOString(),
-      }) + "\n";
-    fs.appendFileSync(AUDIT_LOG_FILE, line, "utf-8");
   } catch {
-    // Em produção na Vercel (read-only filesystem), não lança erro
+    // Auditing must not break the primary request if the database is unavailable.
   }
 
   if (process.env.NODE_ENV !== "production") {
@@ -260,79 +230,38 @@ export function createAuditEntry(
 }
 
 export async function getAuditLogs(): Promise<AuditLogEntry[]> {
-  // 1. Tenta buscar no banco de dados
   try {
     const dbLogs = await prisma.auditLog.findMany({
       orderBy: { timestamp: "desc" },
       take: 200,
     });
 
-    if (dbLogs.length > 0) {
-      return dbLogs.map((log) => ({
-        id: log.id,
-        timestamp: log.timestamp.toISOString(),
-        action: log.action as AuditAction,
-        userId: log.userId || undefined,
-        userEmail: log.userEmail || undefined,
-        userName: log.userName || undefined,
-        role: (log.role as any) || undefined,
-        ip: log.ip || undefined,
-        location: log.location || undefined,
-        device: log.device ? JSON.parse(log.device) : undefined,
-        userAgent: log.userAgent || undefined,
-        targetId: log.targetId || undefined,
-        details: log.details ? JSON.parse(log.details) : undefined,
-      }));
-    }
-  } catch (error) {
-    // Se tabela ainda não foi criada ou falhou, tenta arquivo
-  }
-
-  // 2. Fallback para arquivo
-  try {
-    if (!fs.existsSync(AUDIT_LOG_FILE)) {
-      return [];
-    }
-
-    const content = fs.readFileSync(AUDIT_LOG_FILE, "utf-8");
-    const lines = content.split("\n").filter((l) => l.trim().length > 0);
-
-    const logs: AuditLogEntry[] = [];
-    for (let i = lines.length - 1; i >= 0; i--) {
-      try {
-        const parsed = JSON.parse(lines[i]);
-        logs.push({
-          ...parsed,
-          id: `log-${i}-${Date.parse(parsed.timestamp || "") || i}`,
-        });
-      } catch {}
-    }
-
-    return logs;
-  } catch (error) {
+    return dbLogs.map((log) => ({
+      id: log.id,
+      timestamp: log.timestamp.toISOString(),
+      action: log.action as AuditAction,
+      userId: log.userId || undefined,
+      userEmail: log.userEmail || undefined,
+      userName: log.userName || undefined,
+      role: (log.role as any) || undefined,
+      ip: log.ip || undefined,
+      location: log.location || undefined,
+      device: log.device ? JSON.parse(log.device) : undefined,
+      userAgent: log.userAgent || undefined,
+      targetId: log.targetId || undefined,
+      details: log.details ? JSON.parse(log.details) : undefined,
+    }));
+  } catch {
+    // Never recover old local entries when the clean database has no audit rows.
     return [];
   }
 }
 
 export async function clearAuditLogs(): Promise<boolean> {
-  let cleared = false;
-
-  // 1. Limpa no banco de dados
   try {
     await prisma.auditLog.deleteMany({});
-    cleared = true;
+    return true;
   } catch {
-    // Continua para tentar arquivo
+    return false;
   }
-
-  // 2. Limpa no arquivo se acessível
-  try {
-    ensureLogDir();
-    fs.writeFileSync(AUDIT_LOG_FILE, "", "utf-8");
-    cleared = true;
-  } catch {
-    // Ignora em read-only
-  }
-
-  return cleared;
 }

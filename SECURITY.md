@@ -1,56 +1,31 @@
-# Diretrizes de Segurança e Dívida Técnica — Livraria Online
+# Seguranca e operacao
 
-Este documento consolida as práticas de segurança implementadas no projeto e o plano de dívida técnica para dependências com CVEs identificadas.
+## Instalacao e contas
 
----
+- `INSTALLATION_MODE=locked` bloqueia sign-in e devolve sessao vazia, mesmo com marcador presente. `auto` so permite autenticacao se a consulta ao marcador `FIRST_ADMIN` concluir e o encontrar. Valor invalido, tabela ausente ou falha de conexao fecha o acesso.
+- O registo normal e a criacao de leitor por Google OAuth usam o mesmo estado de instalacao. Google OAuth so e registado quando `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` estao definidos.
+- O bootstrap CLI valida a confirmacao, o nome da base, as 11 tabelas vazias e a politica de password. O marcador com chave primaria e o administrador sao gravados na mesma transacao. O CLI nao cria livros, utilizadores de exemplo nem registo de auditoria.
+- `ADMIN_REGISTRATION_ENABLED` deve ficar `false`. A rota publica nao consegue criar um segundo administrador depois do marcador existir.
+- O bootstrap usa bcryptjs com factor 12 para guardar passwords. Segredos de bootstrap nunca devem ser impressos, guardados no Git ou deixados no ambiente permanente.
 
-## 🛡️ 1. Proteções Implementadas
+## Livros e uploads
 
-### 1.1 Proteção de Conteúdo de Livros (Anti-Pirataria e Hotlinking)
-- **Token Assinado Temporário (URLs Assinadas)**: O streaming e download de livros agora exigem tokens JWT criptograficamente assinados (`jose`) com validade máxima de **1 hora** via endpoint `/api/livros/[id]/token`.
-- **Verificação de Compra Contínua**: Cada requisição de streaming ou download confere no banco de dados (`prisma.userBook`) se o usuário autenticado possui o status `purchased: true` para o livro solicitado (ou role `ADMIN`).
-- **Bloqueio de Hotlinking**: As rotas de streaming e download inspecionam o cabeçalho `Referer` e `Origin`, bloqueando requisições vindas de outros sites ou iframes externos.
-- **Cache Privado**: Ficheiros são servidos com `Cache-Control: private, no-cache, no-store, must-revalidate` e `X-Content-Type-Options: nosniff`.
+- PDFs/EPUBs futuros usam Blob privado; capas e banners usam Blob publico com token separado.
+- O servidor valida tipo, extensao, assinatura e tamanho apos o upload directo do browser. O endpoint de upload exige sessao ADMIN e validacao de origem.
+- Downloads e streams consultam a base de dados para validar sessao, conta activa, permissao e compra. Pedidos HTTP Range passam pela mesma verificacao.
+- Tokens HMAC de acesso a livros usam `NEXTAUTH_SECRET`; nao existe chave fixa de fallback. A geracao falha se o segredo estiver ausente ou tiver menos de 32 caracteres.
+- `BOOKS_STORAGE_PATH` e apenas para desenvolvimento local. Em Vercel, sem Blob configurado, novos uploads falham de forma explicita. Nao configure o caminho para a pasta antiga.
 
-### 1.2 Rate Limiting & Proteção contra Brute Force
-- Utilitário em memória (`src/lib/rate-limit.ts`) configurado nas rotas críticas:
-  - **Login**: Máximo de 5 tentativas a cada 15 minutos por email com bloqueio temporário.
-  - **Registo de Leitores**: Máximo de 5 tentativas por 15 minutos por IP.
-  - **Registo de Administradores**: Máximo de 3 tentativas por 30 minutos por IP + Chave Secreta Obrigatória.
-  - **Checkout / Compras**: Máximo de 10 requisições por minuto por utilizador/IP.
-  - **Tokens de Leitura**: Máximo de 30 tokens por 5 minutos por IP.
+## Dados de instalacoes anteriores
 
-### 1.3 Anti-CSRF & Validação de Origem
-- Todas as rotas de mutação da API (`POST`, `PUT`, `DELETE`) validam os cabeçalhos `Origin` e `Referer` através de `src/lib/security.ts` (`validateOrigin`) para garantir que as requisições vêm exclusivamente do domínio da aplicação.
+- O codigo de banners e definicoes usa dados da base de dados ou defaults no codigo, sem fallback para `storage/hero-banners.json` ou `storage/platform-settings.json`.
+- PDFs, backups, logs de auditoria e capas locais antigos sao excluidos por `.vercelignore`; `next.config.js` e `scripts/sanitize-traces.js` retiram referencias aos mesmos dos traces de funcoes.
+- `.env`, backups SQL, `env.txt` e logs nao devem ser publicados. `.env.example` contem nomes e valores vazios de configuracao, nunca credenciais.
+- Nao restaure dumps antigos nem reutilize uma base anterior para instalar este projecto.
 
-### 1.4 Política de Senhas Fortes
-- Validação no registo impedindo senhas comuns e fracas (lista negra com dicionário de senhas vulneráveis), exigindo no mínimo 8 caracteres para leitores e 10 para administradores.
+## Limites conhecidos
 
-### 1.5 Logs de Auditoria para Administradores
-- Todas as ações do painel administrativo (cadastro de livro, edição, exclusão, alteração de configurações e atualização de banners) são gravadas com timestamp, ID e e-mail do admin em `storage/logs/admin-audit.log` via `src/lib/audit-log.ts`.
-
-### 1.6 Tratamento Seguro de Erros em Produção
-- Utilitário `getSafeErrorMessage()` garante que detalhes de consultas SQL, mensagens internas do Prisma ou caminhos do servidor nunca sejam vazados para o cliente quando `NODE_ENV === "production"`.
-
-### 1.7 Backup Automatizado da Base de Dados
-- Script criado em `scripts/backup-db.js` com rotação automática dos últimos 15 backups em `storage/backups/`.
-- Execução rápida via comando:
-  ```bash
-  npm run db:backup
-  ```
-
----
-
-## 📋 2. Dívida Técnica: Atualização de Dependências
-
-### Vulnerabilidades reportadas no `npm audit`:
-- **`react-pdf` / `pdfjs-dist` / `canvas` / `tar`**
-
-| Pacote | Versão Atual | Ação Recomendada | Impacto / Breaking Changes |
-|---|---|---|---|
-| `react-pdf` | `^7.7.1` | Atualizar para `v9+` | O componente `<Document>` e `<Page>` alteram a sintaxe de carregamento de workers e dependência do React 19. |
-| `pdfjs-dist` | Subdependência | Será resolvido ao migrar o `react-pdf` | Alteração de API de streaming de fontes. |
-| `tar` | `6.2.1` | Atualizar para `7.x` | Utilizado internamente por ferramentas de build. |
-
-> **Nota de Mitigação Atual**:
-> Os ficheiros PDF são lidos apenas pelo `BookReader` dentro de um `iframe` seguro com `sandbox` e sanitizados pelo `storage.ts` contra Path Traversal, eliminando o vetor de ataque de upload arbitrário não autenticado.
+- `src/lib/rate-limit.ts` usa memoria do processo. Em Vercel com varias instancias, o limite pode nao ser compartilhado entre instancias; nao deve ser tratado como protecao distribuida contra brute force. Antes de expor volume relevante, integrar um armazenamento de rate limit partilhado e testar esse comportamento.
+- Os testes unitarios nao provam atomicidade em servidores reais. A migration e o bootstrap ainda precisam de execucao em bases descartaveis MySQL e TiDB, incluindo concorrencia e rollback.
+- A compatibilidade SQL prevista usa tabela InnoDB, chave primaria e transacao Prisma. A semantica operacional da combinacao exacta de versoes/planos MySQL e TiDB ainda requer validacao real.
+- As credenciais de Production, Preview e Development devem ser separadas e verificadas no painel Vercel pelo operador. Este repositorio nao configura esses ambientes.

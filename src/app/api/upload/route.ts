@@ -7,6 +7,7 @@ import {
   buildUniqueFileName,
   saveBookFile,
   saveCoverFile,
+  isVercelRuntime,
   validateUploadedFile,
 } from "@/lib/storage";
 
@@ -15,6 +16,13 @@ export const dynamic = "force-dynamic";
 // POST /api/upload -> recebe um arquivo PDF/EPUB ou imagem de capa.
 export async function POST(req: NextRequest) {
   try {
+    if (isVercelRuntime()) {
+      return NextResponse.json(
+        { erro: "Na Vercel, os ficheiros devem ser enviados directamente para o Vercel Blob." },
+        { status: 413 }
+      );
+    }
+
     if (!validateOrigin(req)) {
       return NextResponse.json({ erro: "Origem da requisicao nao permitida" }, { status: 403 });
     }
