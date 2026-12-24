@@ -44,6 +44,19 @@ export async function POST(request: NextRequest) {
     const payload = isTokenRequest ? parseClientPayload(body?.payload?.clientPayload) : null;
     const kind = payload?.kind;
     const token = kind === "book" ? privateBookToken : kind === "cover" ? publicBlobToken : undefined;
+   // Diagnóstico temporário do token Blob
+    if (isTokenRequest) {
+      const t = token ?? "";
+
+      console.log("Diagnóstico Blob:", {
+        kind,
+        presente: Boolean(t),
+        prefixoRw: t.startsWith("vercel_blob_rw_"),
+        pareceStoreId: t.startsWith("store_"),
+        segmentos: t.split("_").length,
+        espacosNasPontas: t !== t.trim(),
+      });
+    }
     if (isTokenRequest && !token) {
       return NextResponse.json({ error: "Armazenamento Blob não configurado" }, { status: 503 });
     }
