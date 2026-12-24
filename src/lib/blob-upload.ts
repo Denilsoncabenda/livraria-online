@@ -12,8 +12,13 @@ export async function isDirectBlobUploadEnabled(): Promise<boolean> {
 }
 
 export async function uploadAdminFile(file: File, kind: "book" | "cover"): Promise<string> {
+  console.log("[UPLOAD] Início:", kind, file.name, file.size);
+
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_") || "upload";
   const pathname = `${kind === "book" ? "books" : "covers"}/${Date.now()}-${crypto.randomUUID()}-${safeName}`;
+
+  console.log("[UPLOAD] A iniciar envio para o Blob:", pathname);
+
   const result = await upload(pathname, file, {
     access: kind === "book" ? "private" : "public",
     handleUploadUrl: "/api/blob/upload",
@@ -21,6 +26,9 @@ export async function uploadAdminFile(file: File, kind: "book" | "cover"): Promi
     contentType: file.type,
     multipart: kind === "book",
   });
+
+  console.log("[UPLOAD] Envio concluído:", result.url);
+
   return result.url;
 }
 
