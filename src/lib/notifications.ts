@@ -93,7 +93,7 @@ export function buildOrderStatusNotification(input: {
       ? { suffix: "cancelled", type: "ORDER_CANCELLED" as const, title: `Pedido ${order.orderNumber} cancelado`, message: reason ? `O pedido foi cancelado. Motivo: ${reason}` : "O pedido foi cancelado pelo administrador.", link: "/pedidos" }
       : null,
     REFUND_ORDER: orderStatus === "REFUNDED" && paymentStatus === "REFUNDED"
-      ? { suffix: "refunded", type: "REFUND_COMPLETED" as const, title: `Reembolso do pedido ${order.orderNumber} concluído`, message: "O reembolso foi registado como concluído. Estado do reembolso: REFUNDED.", link: "/pedidos" }
+      ? { suffix: "refunded", type: "REFUND_COMPLETED" as const, title: `Reembolso do pedido ${order.orderNumber} registado`, message: "A operação foi registada no sistema. A devolução do dinheiro não é automática e deve ser processada fora da plataforma.", link: "/pedidos" }
       : null,
   };
   const notice = definitions[action];
@@ -411,7 +411,7 @@ export const notificationTypeLabels: Record<NotificationType, string> = {
   ORDER_CONFIRMED: "Pedido confirmado",
   ORDER_REJECTED: "Pedido rejeitado",
   ORDER_CANCELLED: "Pedido cancelado",
-  REFUND_COMPLETED: "Reembolso concluído",
+  REFUND_COMPLETED: "Reembolso registado",
   ACCOUNT_DEACTIVATED: "Conta desactivada",
   ACCOUNT_REACTIVATED: "Conta reactivada",
   INFO: "Informação",

@@ -198,7 +198,7 @@ const ACTION_CONFIG: Record<
     category: "ADMIN",
   },
   ORDER_REFUNDED: {
-    label: "Pedido Reembolsado",
+    label: "Reembolso administrativo registado",
     color: "text-purple-600 bg-purple-500/10 border-purple-500/20",
     badgeVariant: "outline",
     icon: <RotateCcw className="h-4 w-4 text-purple-600" />,

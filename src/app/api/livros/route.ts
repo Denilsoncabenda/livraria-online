@@ -31,6 +31,19 @@ export async function GET(req: NextRequest) {
     const livros = await prisma.book.findMany({
       where: Object.keys(whereClause).length > 0 ? whereClause : undefined,
       orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        title: true,
+        author: true,
+        description: true,
+        category: true,
+        price: true,
+        format: true,
+        coverUrl: true,
+        pages: true,
+        createdAt: true,
+        updatedAt: true,
+      },
     });
 
     return NextResponse.json(livros);

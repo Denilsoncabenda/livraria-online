@@ -7,6 +7,11 @@ import { prisma } from "@/lib/prisma";
 import { validateOrigin, getSafeErrorMessage } from "@/lib/security";
 import { logAudit, extractClientInfo, AuditAction } from "@/lib/audit-log";
 import { buildOrderStatusNotification, createNotification } from "@/lib/notifications";
+import {
+  getBookPurchaseRevocationUpdate,
+  isAdministratorRole,
+  isRefundableOrder,
+} from "@/lib/book-entitlement";
 
 export const dynamic = "force-dynamic";
 
@@ -55,7 +60,7 @@ export async function GET(
 ) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session?.user || (session.user as any).role !== "ADMIN") {
+    if (!session?.user || !isAdministratorRole((session.user as any).role)) {
       return NextResponse.json({ erro: "Não autorizado" }, { status: 403 });
     }
 
@@ -167,7 +172,7 @@ export async function PATCH(
     }
 
     const session = await getServerSession(authOptions);
-    if (!session?.user || (session.user as any).role !== "ADMIN") {
+    if (!session?.user || !isAdministratorRole((session.user as any).role)) {
       return NextResponse.json({ erro: "Não autorizado" }, { status: 403 });
     }
 
@@ -282,7 +287,7 @@ export async function PATCH(
           auditAction = "ORDER_CANCELLED";
         } else {
           // REFUND_ORDER
-          if (order.status !== "COMPLETED" || order.paymentStatus !== "PAID") {
+          if (!isRefundableOrder(order.status, order.paymentStatus)) {
             throw new AdminOrderActionError(
               "Apenas pedidos pagos e concluídos podem ser reembolsados.",
               400
@@ -307,15 +312,14 @@ export async function PATCH(
               },
             });
 
-            if (otherValidOrderCount === 0) {
+            const revocationUpdate = getBookPurchaseRevocationUpdate(otherValidOrderCount > 0);
+            if (revocationUpdate) {
               await tx.userBook.updateMany({
                 where: {
                   userId: order.userId,
                   bookId: item.bookId,
                 },
-                data: {
-                  purchased: false,
-                },
+                data: revocationUpdate,
               });
             }
           }

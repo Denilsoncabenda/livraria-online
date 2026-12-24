@@ -118,7 +118,7 @@ export function NotificationBell() {
       <DropdownMenuContent align="end" side="bottom" sideOffset={8} className="z-[60] max-h-[min(32rem,calc(100dvh-5rem))] w-[min(24rem,calc(100vw-1.5rem))] overflow-y-auto border-border bg-card p-0 shadow-lg">
         <div className="flex items-center justify-between gap-3 px-3.5 py-3">
           <div>
-            <DropdownMenuLabel className="p-0 text-sm font-semibold">Notificações</DropdownMenuLabel>
+            <DropdownMenuLabel className="p-0 text-sm font-semibold">Notificações recentes</DropdownMenuLabel>
             <p className="mt-0.5 text-[11px] text-muted-foreground">Actualizações recentes da sua conta</p>
           </div>
           {unreadCount > 0 && (

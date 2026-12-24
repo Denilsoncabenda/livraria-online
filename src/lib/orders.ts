@@ -4,6 +4,7 @@ import { prisma } from "./prisma";
 import { getStoredSettings } from "./settings";
 import { logAudit, DeviceInfo } from "./audit-log";
 import { buildOrderReceivedNotification, buildOrderStatusNotification, createNotification } from "./notifications";
+import { applyPurchaseHistory } from "./book-entitlement";
 
 export class OrderDomainError extends Error {
   status: number;
@@ -120,14 +121,29 @@ export async function createOrderForUser(input: CreateOrderInput) {
       }
 
       // 4. Impedir recompra de livros já adquiridos
-      const alreadyOwned = await tx.userBook.findMany({
-        where: {
-          userId: input.userId,
-          bookId: { in: uniqueBookIds },
-          purchased: true,
-        },
-        select: { bookId: true },
-      });
+      const [userBooks, orderItems] = await Promise.all([
+        tx.userBook.findMany({
+          where: {
+            userId: input.userId,
+            bookId: { in: uniqueBookIds },
+          },
+          select: { bookId: true, purchased: true },
+        }),
+        tx.orderItem.findMany({
+          where: {
+            bookId: { in: uniqueBookIds },
+            order: { userId: input.userId },
+          },
+          select: {
+            bookId: true,
+            order: { select: { status: true, paymentStatus: true } },
+          },
+        }),
+      ]);
+      const alreadyOwned = applyPurchaseHistory(
+        userBooks,
+        orderItems.map((item) => ({ bookId: item.bookId, ...item.order })),
+      ).filter((userBook) => userBook.purchased);
 
       if (alreadyOwned.length > 0) {
         throw new OrderDomainError(

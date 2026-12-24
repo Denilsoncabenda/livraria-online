@@ -1,18 +1,40 @@
+import { getCachedSession } from "@/lib/auth";
+import { Navbar } from "@/components/Navbar";
+import { UserNavbar } from "@/components/UserNavbar";
 import { UserSidebar } from "@/components/UserSidebar";
 import { Footer } from "@/components/Footer";
+import { AuthenticatedLayout } from "@/components/navigation/AuthenticatedLayout";
 
-export default function MainLayout({
+export default async function MainLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const session = await getCachedSession();
+  const isAuthenticated = Boolean(session?.user);
+  const isAdmin = (session?.user as any)?.role === "ADMIN";
+
+  if (isAuthenticated) {
+    return (
+      <AuthenticatedLayout
+        sidebar={<UserSidebar isAdmin={isAdmin} />}
+        navbar={<UserNavbar isAdmin={isAdmin} />}
+      >
+        <div className="flex min-h-[calc(100vh-4rem)] flex-col">
+          <div className="flex-1 flex flex-col">{children}</div>
+          <Footer />
+        </div>
+      </AuthenticatedLayout>
+    );
+  }
+
   return (
-    <div className="flex min-h-[calc(100vh-3.5rem)] w-full flex-col bg-background text-foreground lg:min-h-[calc(100vh-4rem)] lg:flex-row">
-      <UserSidebar />
-      <div className="flex min-h-[calc(100vh-3.5rem)] w-full min-w-0 flex-1 flex-col lg:min-h-[calc(100vh-4rem)]">
+    <>
+      <Navbar />
+      <div className="flex min-h-[calc(100vh-4rem)] flex-col bg-background text-foreground">
         <div className="flex-1 flex flex-col">{children}</div>
         <Footer />
       </div>
-    </div>
+    </>
   );
 }

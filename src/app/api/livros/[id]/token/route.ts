@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { generateBookAccessToken } from "@/lib/signed-url";
 import { validateOrigin } from "@/lib/security";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
+import { hasUserBookPurchase } from "@/lib/book-entitlement";
 
 export const dynamic = "force-dynamic";
 
@@ -61,13 +62,9 @@ export async function POST(
 
     // Se não for admin e livro for pago, verifica se comprou
     if (userRole !== "ADMIN" && !isFree) {
-      const userBook = await prisma.userBook.findUnique({
-        where: {
-          userId_bookId: { userId, bookId },
-        },
-      });
+      const hasPurchase = await hasUserBookPurchase(userId, bookId);
 
-      if (!userBook?.purchased) {
+      if (!hasPurchase) {
         return NextResponse.json(
           { erro: "Você não possui permissão para ler este livro. Adquira-o primeiro." },
           { status: 403 }

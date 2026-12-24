@@ -6,6 +6,7 @@ import { bookFileExists, getBookFilePath, isRemoteUrl } from "@/lib/storage";
 import { verifyBookAccessToken } from "@/lib/signed-url";
 import { isAllowedReferer, getSafeErrorMessage } from "@/lib/security";
 import { logAudit, extractClientInfo } from "@/lib/audit-log";
+import { canReadBook, hasUserBookPurchase } from "@/lib/book-entitlement";
 import fs from "fs";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +34,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 
     const isFree = Number(livro.price) === 0;
     let isAuthorized = false;
+    let tokenUserId: string | null = null;
     let authUser: { id?: string; email?: string; name?: string; role?: string } = {};
 
     // 2. Token Assinado
@@ -40,8 +42,11 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       try {
         const payload = await verifyBookAccessToken(signedToken);
         if (payload.bookId === bookId) {
-          isAuthorized = true;
+          tokenUserId = payload.userId;
           authUser.id = payload.userId;
+          if (payload.userId === "guest" && isFree) {
+            isAuthorized = true;
+          }
         }
       } catch {
         // Continua para sessão
@@ -51,31 +56,38 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     // 3. Sessão Autenticada
     if (!isAuthorized) {
       const session = await getServerSession(authOptions);
-      if (!session?.user) {
+      if (!session?.user && (!tokenUserId || tokenUserId === "guest")) {
         return NextResponse.json({ erro: "Não autenticado. Faça login para baixar." }, { status: 401 });
       }
 
-      const userId = (session.user as any).id;
-      const userRole = (session.user as any).role;
-      authUser = {
-        id: userId,
-        email: (session.user as any).email,
-        name: (session.user as any).name,
-        role: userRole,
-      };
+      if (session?.user) {
+        const userId = (session.user as any).id;
+        const userRole = (session.user as any).role;
+        authUser = {
+          id: userId,
+          email: (session.user as any).email,
+          name: (session.user as any).name,
+          role: userRole,
+        };
 
-      if (userRole === "ADMIN" || isFree) {
-        isAuthorized = true;
-      } else {
-        const acesso = await prisma.userBook.findUnique({
-          where: {
-            userId_bookId: { userId, bookId: livro.id },
-          },
-        });
+        const hasPurchase = userRole !== "ADMIN" && !isFree
+          ? await hasUserBookPurchase(userId, livro.id)
+          : false;
+        isAuthorized = canReadBook({ isFree, isAdmin: userRole === "ADMIN", hasPurchase });
+      }
+    }
 
-        if (acesso?.purchased) {
-          isAuthorized = true;
-        }
+    if (!isAuthorized && tokenUserId && tokenUserId !== "guest") {
+      const tokenUser = await prisma.user.findUnique({
+        where: { id: tokenUserId },
+        select: { id: true, name: true, email: true, role: true, isActive: true },
+      });
+      if (tokenUser?.isActive) {
+        authUser = tokenUser;
+        const hasPurchase = tokenUser.role !== "ADMIN" && !isFree
+          ? await hasUserBookPurchase(tokenUser.id, livro.id)
+          : false;
+        isAuthorized = canReadBook({ isFree, isAdmin: tokenUser.role === "ADMIN", hasPurchase });
       }
     }
 

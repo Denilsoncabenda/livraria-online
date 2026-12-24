@@ -243,15 +243,6 @@ export default function LoginPage() {
       <div className="w-full max-w-md relative z-10 space-y-6">
         {/* Logo com animação suave de subir e descer */}
         <div className="text-center space-y-3 flex flex-col items-center">
-          <Link href="/" className="inline-block group">
-            <div className="animate-float">
-              <img
-                src="/images/1.jpeg"
-                alt="Livraria Online Logo"
-                className="h-24 w-24 rounded-2xl object-cover shadow-lg border border-border group-hover:scale-105 transition-transform duration-300"
-              />
-            </div>
-          </Link>
           <div>
             <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
               Bem-vindo de volta

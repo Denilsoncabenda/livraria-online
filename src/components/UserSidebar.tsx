@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSession, signOut } from "next-auth/react";
-import { useState, useEffect } from "react";
+import { signOut } from "next-auth/react";
+import { useEffect } from "react";
 import {
   OpenBook as BookOpen,
   BookStack as Library,
@@ -11,21 +11,14 @@ import {
   LogOut,
   ShieldCheck,
   Xmark as X,
-  NavArrowLeft as ChevronLeft,
-  NavArrowRight as ChevronRight,
-  LogIn,
-  UserPlus,
 } from "iconoir-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useMobileSidebar } from "@/components/providers/MobileSidebarProvider";
 import { useSettings } from "@/components/providers/SettingsProvider";
 
-export function UserSidebar() {
-  const { data: session } = useSession();
+export function UserSidebar({ isAdmin }: { isAdmin: boolean }) {
   const pathname = usePathname();
   const { settings } = useSettings();
-  const [collapsed, setCollapsed] = useState(false);
-  const { isOpen: mobileOpen, close: closeMobile } = useMobileSidebar();
+  const { isOpen: mobileOpen, close: closeMobile, isCollapsed: collapsed } = useMobileSidebar();
 
   // Fecha o drawer mobile ao mudar de rota
   useEffect(() => {
@@ -49,54 +42,26 @@ export function UserSidebar() {
     return null;
   }
 
-  const user = session?.user as any;
-  const isAdmin = user?.role === "ADMIN";
-
-  const userInitials = user?.name
-    ? user.name
-        .split(" ")
-        .map((n: string) => n[0])
-        .slice(0, 2)
-        .join("")
-        .toUpperCase()
-    : "U";
-
   const navItems = [
     {
       href: "/catalogo",
       label: "Catálogo",
       icon: <BookOpen className="h-5 w-5 shrink-0" />,
-      active:
-        pathname === "/" ||
-        pathname === "/catalogo" ||
-        pathname.startsWith("/livro/"),
+      active: pathname === "/" || pathname === "/catalogo" || pathname.startsWith("/livro/"),
     },
-    ...(session
-      ? [
-          {
-            href: "/biblioteca",
-            label: "Minha Biblioteca",
-            icon: <Library className="h-5 w-5 shrink-0" />,
-            active: pathname.startsWith("/biblioteca"),
-          },
-          {
-            href: "/pedidos",
-            label: "Meus Pedidos",
-            icon: <Receipt className="h-5 w-5 shrink-0" />,
-            active: pathname.startsWith("/pedidos"),
-          },
-        ]
-      : []),
-    ...(isAdmin
-      ? [
-          {
-            href: "/admin",
-            label: "Painel Admin",
-            icon: <ShieldCheck className="h-5 w-5 shrink-0" />,
-            active: false,
-          },
-        ]
-      : []),
+    {
+      href: "/biblioteca",
+      label: "Minha Biblioteca",
+      icon: <Library className="h-5 w-5 shrink-0" />,
+      active: pathname.startsWith("/biblioteca"),
+    },
+    {
+      href: "/pedidos",
+      label: "Meus Pedidos",
+      icon: <Receipt className="h-5 w-5 shrink-0" />,
+      active: pathname.startsWith("/pedidos"),
+    },
+    ...(isAdmin ? [{ href: "/admin", label: "Painel Admin", icon: <ShieldCheck className="h-5 w-5 shrink-0" />, active: false }] : []),
   ];
 
   const storeNameDisplay = (
@@ -117,16 +82,15 @@ export function UserSidebar() {
   const sidebarContent = (
     <aside
       className={`
-        flex flex-col h-full bg-[hsl(var(--header-bg))] text-[hsl(var(--header-text))]
-        border-r border-[hsl(var(--border))] transition-all duration-300 select-none
-        ${collapsed ? "w-18" : "w-64"}
+        flex h-full w-full flex-col select-none border-r border-[hsl(var(--border))]
+        bg-[hsl(var(--header-bg))] text-[hsl(var(--header-text))]
       `}
     >
       {/* Logo & Toggle Header */}
       <div
         className={`
           flex items-center h-16 shrink-0
-          ${collapsed ? "justify-center px-2" : "justify-between px-4"}
+          ${collapsed ? "justify-center px-2" : "justify-start px-4"}
         `}
       >
         <Link
@@ -155,67 +119,7 @@ export function UserSidebar() {
           )}
         </Link>
 
-        {!collapsed && (
-          <button
-            onClick={() => setCollapsed(true)}
-            className="p-1.5 rounded-lg text-[hsl(var(--header-text)/0.55)] hover:text-[hsl(var(--accent))] hover:bg-[hsl(var(--header-text)/0.08)] transition-colors shrink-0 hidden lg:block"
-            title="Recolher menu"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-        )}
       </div>
-
-      {/* Expand button when collapsed */}
-      {collapsed && (
-        <div className="hidden lg:flex justify-center py-2 border-b border-[hsl(var(--border)/0.40)]">
-          <button
-            onClick={() => setCollapsed(false)}
-            className="p-1.5 rounded-lg text-[hsl(var(--header-text)/0.55)] hover:text-[hsl(var(--accent))] hover:bg-[hsl(var(--header-text)/0.08)] transition-colors"
-            title="Expandir menu"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
-      )}
-
-      {/* User Profile Card */}
-      {!collapsed && (
-        <div className="px-4 py-3 border-b border-[hsl(var(--border)/0.40)]">
-          {session ? (
-            <div className="flex items-center gap-2.5 px-3 py-2 rounded-md bg-[hsl(var(--accent)/0.12)] border border-[hsl(var(--accent)/0.25)]">
-              <Avatar className="h-8 w-8 shrink-0 border border-[hsl(var(--accent)/0.40)]">
-                <AvatarFallback className="bg-[hsl(var(--accent))] text-[hsl(var(--header-bg))] font-bold text-xs">
-                  {userInitials}
-                </AvatarFallback>
-              </Avatar>
-              <div className="min-w-0">
-                <p className="text-xs text-[hsl(var(--header-text))] font-semibold truncate leading-tight">
-                  {user?.name || "Leitor"}
-                </p>
-                <p className="text-[10px] text-[hsl(var(--header-text)/0.65)] truncate font-sans">
-                  {user?.email}
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <Link href="/login">
-                <button className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded-md font-sans border border-[hsl(var(--header-text)/0.25)] text-[hsl(var(--header-text)/0.90)] hover:bg-[hsl(var(--header-text)/0.08)] transition-colors">
-                  <LogIn className="h-3.5 w-3.5" />
-                  Entrar
-                </button>
-              </Link>
-              <Link href="/register">
-                <button className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-bold rounded-md font-sans bg-[hsl(var(--accent))] text-[hsl(var(--header-bg))] hover:bg-[hsl(var(--accent)/0.88)] shadow-gold-sm transition-all">
-                  <UserPlus className="h-3.5 w-3.5" />
-                  Cadastrar
-                </button>
-              </Link>
-            </div>
-          )}
-        </div>
-      )}
 
       {/* Navigation Links */}
       <nav className="flex-1 overflow-y-auto py-4 space-y-1.5 px-2.5">
@@ -224,6 +128,7 @@ export function UserSidebar() {
             key={item.href}
             href={item.href}
             title={collapsed ? item.label : undefined}
+            aria-label={collapsed ? item.label : undefined}
             className={`
               flex items-center gap-3 px-3 py-2 rounded-md text-sm font-sans font-medium transition-all duration-150
               ${collapsed ? "justify-center px-0" : ""}
@@ -239,50 +144,28 @@ export function UserSidebar() {
           </Link>
         ))}
 
-        {collapsed && !session && (
-          <>
-            <Link
-              href="/login"
-              title="Entrar"
-              className="flex items-center justify-center px-0 py-2.5 rounded-xl text-[hsl(var(--header-text)/0.75)] hover:bg-[hsl(var(--header-text)/0.07)] hover:text-[hsl(var(--header-text))] transition-all"
-            >
-              <LogIn className="h-5 w-5 shrink-0" />
-            </Link>
-            <Link
-              href="/register"
-              title="Cadastrar"
-              className="flex items-center justify-center px-0 py-2.5 rounded-xl text-[hsl(var(--accent))] hover:bg-[hsl(var(--accent)/0.15)] transition-all"
-            >
-              <UserPlus className="h-5 w-5 shrink-0" />
-            </Link>
-          </>
-        )}
       </nav>
 
-      {/* Bottom Actions */}
-      <div className="px-2.5 pb-4 space-y-1.5 border-t border-[hsl(var(--border)/0.40)] pt-3">
-        {session && (
-          <button
-            onClick={() => signOut({ callbackUrl: "/" })}
-            title={collapsed ? "Sair da Conta" : undefined}
-            className={`
-              w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-xs font-sans text-red-300
-              hover:text-red-200 hover:bg-red-500/15 transition-colors
-              ${collapsed ? "justify-center px-0" : ""}
-            `}
-          >
-            <LogOut className="h-4 w-4 shrink-0" />
-            {!collapsed && "Sair da Conta"}
-          </button>
-        )}
+      <div className="shrink-0 border-t border-[hsl(var(--border)/0.40)] px-2.5 py-3">
+        <button
+          type="button"
+          onClick={() => signOut({ callbackUrl: isAdmin ? "/admin/login" : "/" })}
+          title={collapsed ? "Sair da conta" : undefined}
+          aria-label="Sair da conta"
+          className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-xs text-red-300 transition-colors hover:bg-red-500/15 hover:text-red-200 ${collapsed ? "justify-center px-0" : ""}`}
+        >
+          <LogOut className="h-4 w-4 shrink-0" />
+          {!collapsed && "Sair da conta"}
+        </button>
       </div>
+
     </aside>
   );
 
   return (
     <>
       {/* Desktop Sidebar */}
-      <div className="hidden lg:flex h-[calc(100vh-4rem)] sticky top-16 flex-shrink-0">
+      <div className={`hidden h-screen flex-shrink-0 transition-[width] duration-200 lg:sticky lg:top-0 lg:flex ${collapsed ? "w-20" : "w-64"}`}>
         {sidebarContent}
       </div>
 
@@ -309,23 +192,6 @@ export function UserSidebar() {
               </button>
             </div>
 
-            <div className="border-b border-[hsl(var(--border)/0.40)] px-4 py-3">
-              {session ? (
-                <div className="flex items-center gap-2.5 rounded-md border border-[hsl(var(--accent)/0.25)] bg-[hsl(var(--accent)/0.10)] px-3 py-2">
-                  <Avatar className="h-8 w-8 shrink-0"><AvatarFallback className="bg-[hsl(var(--accent))] text-xs font-bold text-[hsl(var(--header-bg))]">{userInitials}</AvatarFallback></Avatar>
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold">{user?.name || "Leitor"}</p>
-                    <p className="truncate text-[10px] text-[hsl(var(--header-text)/0.65)]">{user?.email}</p>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex gap-2">
-                  <Link href="/login" onClick={closeMobile} className="flex-1 rounded-md border border-[hsl(var(--header-text)/0.25)] px-3 py-2 text-center text-xs font-medium hover:bg-[hsl(var(--header-text)/0.08)]">Entrar</Link>
-                  <Link href="/register" onClick={closeMobile} className="flex-1 rounded-md bg-[hsl(var(--accent))] px-3 py-2 text-center text-xs font-bold text-[hsl(var(--header-bg))]">Cadastrar</Link>
-                </div>
-              )}
-            </div>
-
             <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3">
               {navItems.map((item) => (
                 <Link
@@ -339,14 +205,11 @@ export function UserSidebar() {
                 </Link>
               ))}
             </nav>
-
-            {session && (
-              <div className="border-t border-[hsl(var(--border)/0.40)] p-3">
-                <button onClick={() => signOut({ callbackUrl: "/" })} className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-xs text-red-300 hover:bg-red-500/15">
-                  <LogOut className="h-4 w-4" />Sair da conta
-                </button>
-              </div>
-            )}
+            <div className="shrink-0 border-t border-[hsl(var(--border)/0.40)] p-3">
+              <button type="button" onClick={() => signOut({ callbackUrl: isAdmin ? "/admin/login" : "/" })} aria-label="Sair da conta" className="flex w-full items-center gap-3 rounded-md px-3.5 py-2.5 text-left text-xs text-red-300 transition-colors hover:bg-red-500/15 hover:text-red-200">
+                <LogOut className="h-4 w-4" />Sair da conta
+              </button>
+            </div>
           </aside>
         </div>
       )}

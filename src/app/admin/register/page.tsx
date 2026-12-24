@@ -9,7 +9,6 @@ import {
   User,
   ArrowRight,
   ShieldCheck,
-  UserPlus,
 } from "iconoir-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -95,7 +94,7 @@ export default function AdminRegisterPage() {
     <main className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-4 py-12 relative bg-background">
       <div className="w-full max-w-md relative z-10 space-y-6">
         <div className="text-center space-y-3 flex flex-col items-center">
-          <Link href="/" className="inline-block group">
+          <div className="inline-block group">
             <div className="animate-float">
               <img
                 src="/images/1.jpeg"
@@ -103,7 +102,7 @@ export default function AdminRegisterPage() {
                 className="h-24 w-24 rounded-2xl object-cover shadow-lg border border-border group-hover:scale-105 transition-transform duration-300"
               />
             </div>
-          </Link>
+          </div>
           <div>
             <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
               Cadastrar Administrador
@@ -230,15 +229,6 @@ export default function AdminRegisterPage() {
                 Entrar no Admin
               </Link>
             </p>
-            <div className="pt-2 border-t border-border/40 w-full text-center">
-              <Link
-                href="/register"
-                className="text-[11px] text-muted-foreground hover:text-accent transition-colors inline-flex items-center gap-1"
-              >
-                <UserPlus className="h-3 w-3" />
-                Cadastrar como Leitor comum
-              </Link>
-            </div>
           </CardFooter>
         </Card>
       </div>

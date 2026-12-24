@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { notFound, redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { hasUserBookPurchase } from "@/lib/book-entitlement";
 import dynamicImport from "next/dynamic";
 
 export const dynamic = "force-dynamic";
@@ -60,7 +61,10 @@ export default async function LerLivroPage({
       lastPageRead = Math.max(1, userBook.lastPageRead);
     }
 
-    if (!isFree && userRole !== "ADMIN" && !userBook?.purchased) {
+    const hasPurchase = userRole !== "ADMIN" && !isFree
+      ? await hasUserBookPurchase(userId, livro.id)
+      : false;
+    if (!isFree && userRole !== "ADMIN" && !hasPurchase) {
       redirect(`/livro/${livro.id}`);
     }
   } else if (!isFree) {
@@ -73,7 +77,6 @@ export default async function LerLivroPage({
         bookId={livro.id}
         title={livro.title}
         author={livro.author}
-        fileUrl={livro.fileUrl}
         initialPage={lastPageRead}
         totalPages={livro.pages}
         format={livro.format}

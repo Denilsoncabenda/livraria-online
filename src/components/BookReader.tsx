@@ -32,7 +32,6 @@ interface BookReaderProps {
   bookId: string;
   title: string;
   author: string;
-  fileUrl: string;
   initialPage?: number;
   totalPages?: number | null;
   format: "PDF" | "EPUB";
@@ -97,7 +96,6 @@ export function BookReader({
   bookId,
   title,
   author,
-  fileUrl,
   initialPage = 1,
   totalPages,
   format,

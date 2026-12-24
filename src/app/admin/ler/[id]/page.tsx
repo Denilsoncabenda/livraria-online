@@ -84,7 +84,6 @@ export default async function AdminLerLivroPage({
         bookId={livro.id}
         title={livro.title}
         author={livro.author}
-        fileUrl={livro.fileUrl}
         initialPage={lastPageRead}
         totalPages={livro.pages}
         format={livro.format}

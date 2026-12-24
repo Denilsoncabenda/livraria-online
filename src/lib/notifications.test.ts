@@ -57,6 +57,7 @@ test("rejeição, cancelamento e reembolso usam os estados comerciais correspond
   assert.match(rejected?.message ?? "", /Referência inválida/);
   assert.equal(cancelled?.type, "ORDER_CANCELLED");
   assert.equal(refunded?.type, "REFUND_COMPLETED");
+  assert.match(refunded?.message ?? "", /devolução do dinheiro não é automática/);
   assert.equal(buildOrderStatusNotification({ user, order, action: "REFUND_ORDER", orderStatus: "COMPLETED", paymentStatus: "PAID" }), null);
 });
 

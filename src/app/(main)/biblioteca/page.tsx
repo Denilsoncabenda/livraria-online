@@ -3,6 +3,7 @@ import { getCachedSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { LibraryView } from "@/components/LibraryView";
+import { applyUserBookPurchaseHistory } from "@/lib/book-entitlement";
 
 export const revalidate = 0; // Dynamic server rendering
 
@@ -21,7 +22,7 @@ export default async function MinhaBibliotecaPage() {
   const userId = (session.user as any).id;
   const userName = session.user.name || "Leitor";
 
-  const userBooks = await prisma.userBook.findMany({
+  const userBookRecords = await prisma.userBook.findMany({
     where: {
       userId,
       OR: [{ saved: true }, { purchased: true }],
@@ -31,6 +32,8 @@ export default async function MinhaBibliotecaPage() {
     },
     orderBy: { savedAt: "desc" },
   });
+  const userBooks = (await applyUserBookPurchaseHistory(userId, userBookRecords))
+    .filter((item) => item.saved || item.purchased);
 
   const serializedItems = userBooks.map((item) => ({
     id: item.id,

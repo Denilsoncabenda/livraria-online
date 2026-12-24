@@ -2,29 +2,23 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { signOut } from "next-auth/react";
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import {
   Book as BookPlus,
   OpenBook as BookOpen,
   StatsReport as BarChart3,
   Settings,
-  LogOut,
   ShieldCheck,
   Xmark as X,
   BookStack as Library,
   Group as Users,
   ReportColumns as Receipt,
-  NavArrowLeft as ChevronLeft,
-  NavArrowRight as ChevronRight,
   BellNotification,
+  LogOut,
 } from "iconoir-react";
 import { useSettings } from "@/components/providers/SettingsProvider";
 import { useMobileSidebar } from "@/components/providers/MobileSidebarProvider";
-
-interface AdminSidebarProps {
-  userName: string;
-}
+import { signOut } from "next-auth/react";
 
 const NAV_ITEMS = [
   {
@@ -83,11 +77,10 @@ const NAV_ITEMS = [
   },
 ];
 
-export function AdminSidebar({ userName }: AdminSidebarProps) {
+export function AdminSidebar() {
   const pathname = usePathname();
   const { settings } = useSettings();
-  const [collapsed, setCollapsed] = useState(false);
-  const { isOpen: mobileOpen, close: closeMobile } = useMobileSidebar();
+  const { isOpen: mobileOpen, close: closeMobile, isCollapsed: collapsed } = useMobileSidebar();
 
   // Fecha o drawer mobile ao mudar de rota
   useEffect(() => {
@@ -137,16 +130,15 @@ export function AdminSidebar({ userName }: AdminSidebarProps) {
   const sidebarContent = (
     <aside
       className={`
-        flex flex-col h-full bg-[hsl(var(--header-bg))] text-[hsl(var(--header-text))]
-        border-r border-[hsl(var(--border))] transition-all duration-300 select-none
-        ${collapsed ? "w-18" : "w-64"}
+        flex h-full w-full flex-col select-none border-r border-[hsl(var(--border))]
+        bg-[hsl(var(--header-bg))] text-[hsl(var(--header-text))]
       `}
     >
       {/* Logo & Toggle Header */}
       <div
         className={`
           flex items-center h-16 shrink-0
-          ${collapsed ? "justify-center px-2" : "justify-between px-4"}
+          ${collapsed ? "justify-center px-2" : "justify-start px-4"}
         `}
       >
         <Link
@@ -173,29 +165,7 @@ export function AdminSidebar({ userName }: AdminSidebarProps) {
           )}
         </Link>
 
-        {!collapsed && (
-          <button
-            onClick={() => setCollapsed(true)}
-            className="p-1.5 rounded-lg text-[hsl(var(--header-text)/0.55)] hover:text-[hsl(var(--accent))] hover:bg-[hsl(var(--header-text)/0.08)] transition-colors shrink-0 hidden lg:block"
-            title="Recolher menu"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-        )}
       </div>
-
-      {/* Expand button when collapsed */}
-      {collapsed && (
-        <div className="hidden lg:flex justify-center py-2 border-b border-[hsl(var(--border)/0.40)]">
-          <button
-            onClick={() => setCollapsed(false)}
-            className="p-1.5 rounded-lg text-[hsl(var(--header-text)/0.55)] hover:text-[hsl(var(--accent))] hover:bg-[hsl(var(--header-text)/0.08)] transition-colors"
-            title="Expandir menu"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
-      )}
 
       {/* Admin badge */}
       {!collapsed && (
@@ -205,9 +175,6 @@ export function AdminSidebar({ userName }: AdminSidebarProps) {
             <div className="min-w-0">
               <p className="text-[10px] font-sans font-semibold text-[hsl(var(--accent))] uppercase tracking-wider">
                 Administrador
-              </p>
-              <p className="text-xs text-[hsl(var(--header-text))] font-medium truncate leading-tight">
-                {userName}
               </p>
             </div>
           </div>
@@ -223,6 +190,7 @@ export function AdminSidebar({ userName }: AdminSidebarProps) {
               key={item.href}
               href={item.href}
               title={collapsed ? item.label : undefined}
+              aria-label={collapsed ? item.label : undefined}
               className={`
                 flex items-center gap-3 px-3 py-2 rounded-md text-sm font-sans font-medium transition-all duration-150
                 ${collapsed ? "justify-center px-0" : ""}
@@ -240,28 +208,26 @@ export function AdminSidebar({ userName }: AdminSidebarProps) {
         })}
       </nav>
 
-      {/* Bottom Actions */}
-      <div className="px-2.5 pb-4 space-y-1.5 border-t border-[hsl(var(--border)/0.40)] pt-3">
+      <div className="shrink-0 border-t border-[hsl(var(--border)/0.40)] px-2.5 py-3">
         <button
+          type="button"
           onClick={() => signOut({ callbackUrl: "/admin/login" })}
-          title={collapsed ? "Sair da Conta" : undefined}
-          className={`
-            w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-xs font-sans text-red-300
-            hover:text-red-200 hover:bg-red-500/15 transition-colors
-            ${collapsed ? "justify-center px-0" : ""}
-          `}
+          title={collapsed ? "Sair da conta" : undefined}
+          aria-label="Sair da conta"
+          className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-xs text-red-300 transition-colors hover:bg-red-500/15 hover:text-red-200 ${collapsed ? "justify-center px-0" : ""}`}
         >
           <LogOut className="h-4 w-4 shrink-0" />
-          {!collapsed && "Sair da Conta"}
+          {!collapsed && "Sair da conta"}
         </button>
       </div>
+
     </aside>
   );
 
   return (
     <>
       {/* Desktop Sidebar */}
-      <div className="hidden lg:flex h-[calc(100vh-4rem)] sticky top-16 flex-shrink-0">
+      <div className={`hidden h-screen flex-shrink-0 transition-[width] duration-200 lg:sticky lg:top-0 lg:flex ${collapsed ? "w-20" : "w-64"}`}>
         {sidebarContent}
       </div>
 
@@ -293,7 +259,6 @@ export function AdminSidebar({ userName }: AdminSidebarProps) {
                 <ShieldCheck className="h-4 w-4 shrink-0 text-[hsl(var(--accent))]" />
                 <div className="min-w-0">
                   <p className="text-[9px] font-semibold uppercase tracking-wider text-[hsl(var(--accent))]">Administrador</p>
-                  <p className="truncate text-xs font-medium">{userName}</p>
                 </div>
               </div>
             </div>
@@ -314,9 +279,12 @@ export function AdminSidebar({ userName }: AdminSidebarProps) {
                 );
               })}
             </nav>
-
-            <div className="border-t border-[hsl(var(--border)/0.40)] p-3">
-              <button onClick={() => signOut({ callbackUrl: "/admin/login" })} className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-xs text-red-300 hover:bg-red-500/15">
+            <div className="shrink-0 border-t border-[hsl(var(--border)/0.40)] p-3">
+              <button
+                type="button"
+                onClick={() => signOut({ callbackUrl: "/admin/login" })}
+                className="flex w-full items-center gap-3 rounded-md px-3.5 py-2.5 text-left text-xs text-red-300 transition-colors hover:bg-red-500/15 hover:text-red-200"
+              >
                 <LogOut className="h-4 w-4" />Sair da conta
               </button>
             </div>

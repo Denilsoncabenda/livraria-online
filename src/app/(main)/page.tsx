@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { CatalogView } from "@/components/CatalogView";
 import { getStoredBanners } from "@/lib/banners";
 import { getStoredSettings } from "@/lib/settings";
+import { applyUserBookPurchaseHistory } from "@/lib/book-entitlement";
 
 export const revalidate = 0; // Dynamic server rendering
 
@@ -77,10 +78,13 @@ export default async function HomePage({
     ...Array.from(new Set([...DEFAULT_CATEGORIES.slice(1), ...dbCategories])),
   ];
 
-  const userSavedBookIds = userBooks
+  const effectiveUserBooks = userId
+    ? await applyUserBookPurchaseHistory(userId, userBooks)
+    : userBooks;
+  const userSavedBookIds = effectiveUserBooks
     .filter((ub) => ub.saved)
     .map((ub) => ub.bookId);
-  const userPurchasedBookIds = userBooks
+  const userPurchasedBookIds = effectiveUserBooks
     .filter((ub) => ub.purchased)
     .map((ub) => ub.bookId);
 

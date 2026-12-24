@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { validateOrigin, getSafeErrorMessage } from "@/lib/security";
+import { applyUserBookPurchaseHistory } from "@/lib/book-entitlement";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,7 @@ export async function GET() {
 
     const userId = (session.user as any).id;
 
-    const biblioteca = await prisma.userBook.findMany({
+    const userBookRecords = await prisma.userBook.findMany({
       where: {
         userId,
         OR: [{ saved: true }, { purchased: true }],
@@ -32,6 +33,8 @@ export async function GET() {
       },
       orderBy: { savedAt: "desc" },
     });
+    const biblioteca = (await applyUserBookPurchaseHistory(userId, userBookRecords))
+      .filter((item) => item.saved || item.purchased);
 
     return NextResponse.json(biblioteca);
   } catch (error: any) {
@@ -92,7 +95,7 @@ export async function POST(req: NextRequest) {
       where: {
         userId_bookId: { userId, bookId },
       },
-      update: { saved: true },
+      update: { saved: true, savedAt: new Date() },
       create: {
         userId,
         bookId,

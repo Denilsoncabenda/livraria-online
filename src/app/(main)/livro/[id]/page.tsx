@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getCachedSession } from "@/lib/auth";
 import { getStoredSettings } from "@/lib/settings";
 import { BookDetailView } from "@/components/BookDetailView";
+import { hasUserBookPurchase } from "@/lib/book-entitlement";
 
 export const dynamic = "force-dynamic";
 
@@ -52,9 +53,9 @@ export default async function LivroDetalhePage({
 
     if (userBook) {
       isSaved = userBook.saved;
-      isPurchased = userBook.purchased;
       lastPageRead = userBook.lastPageRead;
     }
+    isPurchased = await hasUserBookPurchase(userId, livro.id);
   }
 
   // Livros relacionados da mesma categoria (excluindo o atual)

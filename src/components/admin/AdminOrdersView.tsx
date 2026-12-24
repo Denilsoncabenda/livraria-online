@@ -109,7 +109,7 @@ const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING: "Pendente",
   COMPLETED: "Concluído",
   CANCELLED: "Cancelado",
-  REFUNDED: "Reembolsado",
+  REFUNDED: "Reembolso registado",
 };
 
 const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
@@ -117,7 +117,7 @@ const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
   PAID: "Pago",
   FAILED: "Recusado",
   CANCELLED: "Cancelado",
-  REFUNDED: "Reembolsado",
+  REFUNDED: "Reembolso registado",
 };
 
 export function AdminOrdersView() {
@@ -415,7 +415,7 @@ export function AdminOrdersView() {
               <option value="PENDING">Pendente</option>
               <option value="COMPLETED">Concluído</option>
               <option value="CANCELLED">Cancelado</option>
-              <option value="REFUNDED">Reembolsado</option>
+              <option value="REFUNDED">Reembolso registado</option>
             </select>
 
             <select
@@ -431,7 +431,7 @@ export function AdminOrdersView() {
               <option value="PAID">Pago</option>
               <option value="FAILED">Recusado</option>
               <option value="CANCELLED">Cancelado</option>
-              <option value="REFUNDED">Reembolsado</option>
+              <option value="REFUNDED">Reembolso registado</option>
             </select>
 
             <Input
@@ -760,6 +760,11 @@ export function AdminOrdersView() {
           </DialogHeader>
 
           <form onSubmit={submitOrderAction} className="space-y-4">
+            {actionType === "REFUND_ORDER" && (
+              <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-800 dark:text-amber-300">
+                Esta acção regista o reembolso e revoga o acesso aos livros. Não devolve dinheiro automaticamente; o reembolso financeiro deve ser processado fora da plataforma.
+              </p>
+            )}
             {actionType === "CONFIRM_PAYMENT" && (
               <div className="space-y-1.5">
                 <Label htmlFor="paymentRef" className="text-xs font-semibold">

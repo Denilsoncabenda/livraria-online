@@ -18,7 +18,7 @@ const ORDER_STATUS_PT: Record<string, string> = {
   PENDING: "Pagamento Pendente",
   COMPLETED: "Concluído",
   CANCELLED: "Cancelado",
-  REFUNDED: "Reembolsado",
+  REFUNDED: "Reembolso registado",
 };
 
 export default async function ClientOrdersPage() {
