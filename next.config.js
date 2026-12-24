@@ -81,7 +81,7 @@ const nextConfig = {
           "img-src 'self' data: blob: https://lh3.googleusercontent.com https://lh4.googleusercontent.com https://*.blob.vercel-storage.com",
           "font-src 'self' https://fonts.gstatic.com",
           // Permite chamadas à própria API, blobs do leitor PDF e Google OAuth
-          "connect-src 'self' blob: https://accounts.google.com https://oauth2.googleapis.com",
+          "connect-src 'self' blob: https://vercel.com https://*.blob.vercel-storage.com https://accounts.google.com https://oauth2.googleapis.com",
           // Permite o iframe do leitor PDF (blob: / mesmo domínio) e Google OAuth
           "frame-src 'self' blob: https://accounts.google.com",
           "object-src 'self' blob:",
