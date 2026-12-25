@@ -10,6 +10,7 @@ const BOOKS_ROOT = path.resolve(process.cwd(), BOOKS_STORAGE_PATH);
 const PUBLIC_UPLOADS_ROOT = path.resolve(process.cwd(), "public", "uploads");
 const BANNERS_SETTINGS_KEY = "HERO_BANNERS";
 const PRIVATE_BOOKS_BLOB_TOKEN_ENV = "PRIVATE_BOOKS_READ_WRITE_TOKEN";
+const PUBLIC_COVERS_BLOB_TOKEN_ENV = "PUBLIC_COVERS_READ_WRITE_TOKEN";
 
 export const MAX_BOOK_SIZE_BYTES = 50 * 1024 * 1024;
 export const MAX_COVER_SIZE_BYTES = 5 * 1024 * 1024;
@@ -132,7 +133,10 @@ export function isVercelRuntime(): boolean {
 }
 
 export function isVercelBlobEnabled(): boolean {
-  return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+  return Boolean(
+    process.env.PRIVATE_BOOKS_READ_WRITE_TOKEN &&
+    process.env.PUBLIC_COVERS_READ_WRITE_TOKEN
+  );
 }
 
 export function isPrivateBooksBlobEnabled(): boolean {
@@ -143,7 +147,12 @@ function getBlobToken(kind: "book" | "cover", access: "private" | "public"): str
   if (kind === "book" && access === "private") {
     return process.env[PRIVATE_BOOKS_BLOB_TOKEN_ENV];
   }
-  return process.env.BLOB_READ_WRITE_TOKEN;
+
+  if (kind === "cover" && access === "public") {
+    return process.env[PUBLIC_COVERS_BLOB_TOKEN_ENV];
+  }
+
+  return undefined;
 }
 
 export function sanitizeFileName(name: string): string {

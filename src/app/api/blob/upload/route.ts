@@ -9,7 +9,7 @@ import { isVercelRuntime } from "@/lib/storage";
 export const dynamic = "force-dynamic";
 
 const privateBookToken = process.env.PRIVATE_BOOKS_READ_WRITE_TOKEN;
-const publicBlobToken = process.env.BLOB_READ_WRITE_TOKEN;
+const publicCoverToken = process.env.PUBLIC_COVERS_READ_WRITE_TOKEN;
 
 export async function GET() {
   return NextResponse.json({ enabled: isVercelRuntime() });
@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
 
     const payload = isTokenRequest ? parseClientPayload(body?.payload?.clientPayload) : null;
     const kind = payload?.kind;
-    const token = kind === "book" ? privateBookToken : kind === "cover" ? publicBlobToken : undefined;
+    const token = kind === "book" ? privateBookToken : kind === "cover" ? publicCoverToken : undefined;
    // Diagnóstico temporário do token Blob
     if (isTokenRequest) {
       const t = token ?? "";
