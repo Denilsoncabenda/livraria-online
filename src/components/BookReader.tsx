@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { Document, Page, pdfjs } from "react-pdf";
+import { EpubReader } from "@/components/EpubReader";
 import {
   ArrowLeft,
   NavArrowLeft as ChevronLeft,
@@ -40,6 +41,69 @@ interface BookReaderProps {
 
 type ReaderTheme = "dark" | "sepia" | "light";
 type ViewMode = "interactive" | "native";
+type ReaderErrorKind = "access" | "load" | "format" | "render";
+
+interface ReaderErrorInfo {
+  message: string;
+  code?: number;
+  kind: ReaderErrorKind;
+}
+
+interface DownloadProgress {
+  loaded: number;
+  total: number;
+}
+
+class ReaderRequestError extends Error {
+  constructor(message: string, readonly status?: number, readonly kind: ReaderErrorKind = "load") {
+    super(message);
+    this.name = "ReaderRequestError";
+  }
+}
+
+function formatBytes(value: number): string {
+  if (!Number.isFinite(value) || value <= 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB"];
+  const index = Math.min(Math.floor(Math.log(value) / Math.log(1024)), units.length - 1);
+  return `${(value / 1024 ** index).toFixed(index === 0 ? 0 : 1)} ${units[index]}`;
+}
+
+async function readResponseArrayBuffer(
+  response: Response,
+  onProgress: (progress: DownloadProgress) => void,
+): Promise<ArrayBuffer> {
+  const total = Number(response.headers.get("content-length")) || 0;
+  if (!response.body) {
+    const buffer = await response.arrayBuffer();
+    onProgress({ loaded: buffer.byteLength, total: total || buffer.byteLength });
+    return buffer;
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let loaded = 0;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    if (value) {
+      chunks.push(value);
+      loaded += value.byteLength;
+      onProgress({ loaded, total });
+    }
+  }
+
+  const result = new Uint8Array(loaded);
+  let offset = 0;
+  for (const chunk of chunks) {
+    result.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return result.buffer;
+}
+
+function hasEpubZipHeader(data: Uint8Array): boolean {
+  return data.length >= 4 && data[0] === 0x50 && data[1] === 0x4b && data[2] === 0x03 && data[3] === 0x04;
+}
 
 const THEME_STYLES = {
   dark: {
@@ -118,12 +182,15 @@ export function BookReader({
   const [savedStatus, setSavedStatus] = useState<string>("Sincronizado");
 
   // Estados do arquivo
-  const [blobUrl, setBlobUrl] = useState<string | null>(null);
-  const [nativeStreamUrl, setNativeStreamUrl] = useState<string | null>(null);
+  const [pdfStreamUrl, setPdfStreamUrl] = useState<string | null>(null);
+  const [epubData, setEpubData] = useState<ArrayBuffer | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
-  const [errorInfo, setErrorInfo] = useState<{ message: string; code?: number } | null>(null);
+  const [errorInfo, setErrorInfo] = useState<ReaderErrorInfo | null>(null);
+  const [epubDownloadProgress, setEpubDownloadProgress] = useState<DownloadProgress | null>(null);
+  const [pdfLoadProgress, setPdfLoadProgress] = useState<DownloadProgress | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const requestGenerationRef = useRef(0);
 
   const t = THEME_STYLES[theme];
   const libraryHref = backUrl?.startsWith("/admin") ? "/admin/biblioteca" : "/biblioteca";
@@ -135,33 +202,46 @@ export function BookReader({
     }
   };
 
-  // Carrega o arquivo do livro via API autenticada e URL assinada como Blob URL seguro
+  // PDFs ficam no stream autenticado para o PDF.js poder pedir intervalos (Range).
+  // EPUBs são lidos pelo mesmo endpoint protegido e entregues ao epub.js como bytes.
   const fetchBookFile = useCallback(async () => {
+    const generation = ++requestGenerationRef.current;
     setLoading(true);
     setErrorInfo(null);
+    setPdfStreamUrl(null);
+    setEpubData(null);
+    setEpubDownloadProgress(null);
+    setPdfLoadProgress(null);
 
     try {
-      // 1. Obtém token temporário assinado para o livro
       const authenticatedStreamUrl = `/api/livros/${bookId}/stream`;
-      let streamUrl = authenticatedStreamUrl;
-      try {
-        const tokenRes = await fetch(`/api/livros/${bookId}/token`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          cache: "no-store",
-          credentials: "include",
-        });
-        if (tokenRes.ok) {
-          const tokenData = await tokenRes.json();
-          if (tokenData.token) {
-            streamUrl = `/api/livros/${bookId}/stream?token=${encodeURIComponent(tokenData.token)}`;
-          }
-        }
-      } catch {
-        // Fallback para streaming autenticado direto
+      if (format === "PDF") {
+        setPdfStreamUrl(authenticatedStreamUrl);
+        setLoading(false);
+        return;
       }
 
-      // 2. Faz o streaming com proteção de cache
+      const tokenRes = await fetch(`/api/livros/${bookId}/token`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        credentials: "include",
+      });
+      if (!tokenRes.ok) {
+        let message = "Não foi possível validar a permissão de leitura.";
+        try {
+          const body = await tokenRes.json();
+          message = body.erro || message;
+        } catch {}
+        const kind: ReaderErrorKind = tokenRes.status === 401 || tokenRes.status === 403 ? "access" : "load";
+        throw new ReaderRequestError(message, tokenRes.status, kind);
+      }
+      const tokenData = await tokenRes.json();
+      if (typeof tokenData.token !== "string" || !tokenData.token) {
+        throw new ReaderRequestError("O servidor não devolveu um token de leitura válido.");
+      }
+
+      const streamUrl = `${authenticatedStreamUrl}?token=${encodeURIComponent(tokenData.token)}`;
       const res = await fetch(streamUrl, {
         cache: "no-store",
         credentials: "include",
@@ -173,53 +253,76 @@ export function BookReader({
           const json = await res.json();
           errorMsg = json.erro || errorMsg;
         } catch {}
-        setErrorInfo({ message: errorMsg, code: res.status });
-        setLoading(false);
-        return;
+        const kind: ReaderErrorKind = res.status === 401 || res.status === 403 ? "access" : "load";
+        throw new ReaderRequestError(errorMsg, res.status, kind);
       }
 
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
+      const responseType = (res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+      if (responseType !== "application/epub+zip") {
+        throw new ReaderRequestError(
+          `Formato EPUB inválido: o stream respondeu com Content-Type ${responseType || "ausente"}.`,
+          undefined,
+          "format",
+        );
+      }
 
-      // O modo nativo usa a sessão actual e volta a ser autorizado no servidor
-      // em cada pedido/range, sem depender de um token bearer na URL.
-      setNativeStreamUrl(authenticatedStreamUrl);
-      setBlobUrl((prevUrl) => {
-        if (prevUrl) URL.revokeObjectURL(prevUrl);
-        return url;
-      });
+      const buffer = await readResponseArrayBuffer(res, setEpubDownloadProgress);
+      if (generation !== requestGenerationRef.current) return;
+      if (!hasEpubZipHeader(new Uint8Array(buffer))) {
+        throw new ReaderRequestError("O conteúdo recebido não tem uma assinatura ZIP EPUB válida.", undefined, "format");
+      }
+      setEpubData(buffer);
       setLoading(false);
     } catch (err: any) {
-      console.error("Erro ao buscar livro:", err);
-      setErrorInfo({ message: "Falha na conexão ao carregar o livro." });
+      if (generation !== requestGenerationRef.current) return;
+      const normalized = err instanceof Error ? err : new Error(String(err));
+      console.error("Erro ao carregar o livro:", normalized);
+      const status = err instanceof ReaderRequestError ? err.status : undefined;
+      const kind = err instanceof ReaderRequestError ? err.kind : "load";
+      setErrorInfo({ message: normalized.message || "Falha na conexão ao carregar o livro.", code: status, kind });
       setLoading(false);
     }
-  }, [bookId]);
+  }, [bookId, format]);
 
   useEffect(() => {
-    fetchBookFile();
-
+    void fetchBookFile();
     return () => {
-      setBlobUrl((prevUrl) => {
-        if (prevUrl) URL.revokeObjectURL(prevUrl);
-        return null;
-      });
+      requestGenerationRef.current += 1;
     };
   }, [fetchBookFile]);
+
+  const pdfFile = useMemo(
+    () => (pdfStreamUrl ? { url: pdfStreamUrl, withCredentials: true } : null),
+    [pdfStreamUrl],
+  );
 
   // Callback de sucesso ao carregar o documento com react-pdf
   const onDocumentLoadSuccess = ({ numPages }: { numPages: number }) => {
     setNumPages(numPages);
+    setPdfLoadProgress(null);
+    setLoading(false);
     if (pageNumber > numPages) {
       setPageNumber(1);
       setInputPage("1");
     }
   };
 
-  // Callback de erro do react-pdf (alterna suavemente para modo nativo)
-  const onDocumentLoadError = (error: Error) => {
-    console.warn("React-PDF falhou ao renderizar. Alternando para modo nativo:", error);
-    setViewMode("native");
+  const onDocumentLoadError = (error: Error & { status?: number }) => {
+    const message = error?.message || String(error);
+    const codeMatch = message.match(/\b(401|403|404)\b/);
+    const code = error?.status || (codeMatch ? Number(codeMatch[1]) : undefined);
+    const invalidPdf =
+      error?.name === "InvalidPDFException" ||
+      error?.name === "FormatError" ||
+      /invalid pdf|pdf header|invalidpdfexception|formaterror|xref/i.test(message);
+    const kind: ReaderErrorKind =
+      code === 401 || code === 403
+        ? "access"
+        : invalidPdf
+          ? "format"
+          : "load";
+    setPdfLoadProgress(null);
+    setErrorInfo({ message, code, kind });
   };
 
   // Salvar progresso
@@ -242,6 +345,18 @@ export function BookReader({
       }
     },
     [bookId]
+  );
+
+  const handleEpubError = useCallback(
+    (error: Error, kind: "format" | "render") => {
+      setErrorInfo({ message: error.message || String(error), kind });
+    },
+    [],
+  );
+
+  const handleEpubProgress = useCallback(
+    (chapter: number) => saveProgress(chapter),
+    [saveProgress],
   );
 
   // Mudar de página
@@ -309,17 +424,23 @@ export function BookReader({
 
   // Se houver erro de permissão ou livro não encontrado
   if (errorInfo) {
+    const errorTitle =
+      errorInfo.kind === "access"
+        ? "Acesso Restrito"
+        : errorInfo.kind === "format"
+          ? "Formato Inválido"
+          : errorInfo.kind === "render"
+            ? "Falha ao Apresentar o Livro"
+            : "Falha ao Carregar o Livro";
     return (
       <div className={`flex flex-col h-screen w-screen items-center justify-center p-6 ${t.root}`}>
         <div className={`max-w-md w-full p-8 rounded-3xl border shadow-2xl text-center space-y-6 ${t.headerFooter}`}>
           <div className="h-16 w-16 rounded-full bg-destructive/10 text-destructive flex items-center justify-center mx-auto">
-            {errorInfo.code === 403 ? <Lock className="h-8 w-8" /> : <AlertCircle className="h-8 w-8" />}
+            {errorInfo.kind === "access" ? <Lock className="h-8 w-8" /> : <AlertCircle className="h-8 w-8" />}
           </div>
 
           <div className="space-y-2">
-            <h2 className="text-xl font-bold">
-              {errorInfo.code === 403 ? "Acesso Restrito" : "Aviso de Leitura"}
-            </h2>
+            <h2 className="text-xl font-bold">{errorTitle}</h2>
             <p className={`text-sm leading-relaxed ${t.muted}`}>
               {errorInfo.message}
             </p>
@@ -371,7 +492,7 @@ export function BookReader({
         </div>
 
         {/* Centro: Controle de Páginas (quando no modo interativo) */}
-        {viewMode === "interactive" && !loading && (
+        {format === "PDF" && viewMode === "interactive" && !loading && (
           <div className="flex items-center gap-1.5">
             <button
               onClick={goToPrevPage}
@@ -412,23 +533,25 @@ export function BookReader({
         {/* Lado Direito: Zoom, Alternância de Visualizador, Temas e Fullscreen */}
         <div className="flex items-center gap-2">
           {/* Botão de Alternar Modo de Visualização */}
-          <button
-            onClick={() => setViewMode(viewMode === "interactive" ? "native" : "interactive")}
-            className={`h-8 text-xs gap-1.5 px-2.5 rounded-lg border flex items-center transition-colors font-medium ${t.btnOutline}`}
-            title="Alternar modo de leitura"
-          >
-            {viewMode === "interactive" ? (
-              <>
-                <FileText className={`h-3.5 w-3.5 ${t.accent}`} />
-                <span className="hidden md:inline">Modo Navegador</span>
-              </>
-            ) : (
-              <>
-                <BookOpen className={`h-3.5 w-3.5 ${t.accent}`} />
-                <span className="hidden md:inline">Modo Interativo</span>
-              </>
-            )}
-          </button>
+          {format === "PDF" && (
+            <button
+              onClick={() => setViewMode(viewMode === "interactive" ? "native" : "interactive")}
+              className={`h-8 text-xs gap-1.5 px-2.5 rounded-lg border flex items-center transition-colors font-medium ${t.btnOutline}`}
+              title="Alternar modo de leitura"
+            >
+              {viewMode === "interactive" ? (
+                <>
+                  <FileText className={`h-3.5 w-3.5 ${t.accent}`} />
+                  <span className="hidden md:inline">Modo Navegador</span>
+                </>
+              ) : (
+                <>
+                  <BookOpen className={`h-3.5 w-3.5 ${t.accent}`} />
+                  <span className="hidden md:inline">Modo Interativo</span>
+                </>
+              )}
+            </button>
+          )}
 
           {/* Controles de Zoom (Modo Interativo) */}
           {viewMode === "interactive" && (
@@ -523,29 +646,55 @@ export function BookReader({
           <div className="flex flex-col items-center justify-center p-20 space-y-4">
             <div className={`h-10 w-10 border-3 ${t.loadingRing} border-t-transparent rounded-full animate-spin`} />
             <span className={`text-sm font-semibold animate-pulse ${t.muted}`}>
-              Carregando livro para leitura online...
+              {format === "EPUB" && epubDownloadProgress
+                ? `A transferir EPUB: ${formatBytes(epubDownloadProgress.loaded)}${epubDownloadProgress.total ? ` / ${formatBytes(epubDownloadProgress.total)}` : ""}`
+                : "A preparar livro para leitura online…"}
             </span>
+            {format === "EPUB" && epubDownloadProgress?.total ? (
+              <progress
+                className="w-64 accent-indigo-500"
+                max={epubDownloadProgress.total}
+                value={epubDownloadProgress.loaded}
+                aria-label="Progresso da transferência EPUB"
+              />
+            ) : null}
           </div>
-        ) : viewMode === "native" && (nativeStreamUrl || blobUrl) ? (
+        ) : format === "PDF" && viewMode === "native" && pdfStreamUrl ? (
           /* Visualizador Nativo (URL de mesma origem evita bloqueio de blob: PDF em iframe no Chrome/Edge) */
           <div className={`w-full h-full max-w-5xl rounded-2xl overflow-hidden shadow-2xl border flex flex-col ${t.headerFooter}`}>
             <iframe
-              src={`${nativeStreamUrl || blobUrl}#page=${pageNumber}&view=FitH`}
+              src={`${pdfStreamUrl}#page=${pageNumber}&view=FitH`}
               className="w-full h-full border-0 flex-1 min-h-[600px]"
               title={title}
             />
           </div>
-        ) : blobUrl ? (
-          /* Visualizador Interativo com Blob URL estável */
+        ) : format === "PDF" && pdfFile ? (
+          /* PDF.js lê o endpoint protegido directamente; as requisições Range são reautorizadas no servidor. */
           <div className="relative flex flex-col items-center max-w-full pb-8">
             <div className={`rounded-xl overflow-hidden transition-all duration-300 ${t.pageRing}`}>
               <Document
-                file={blobUrl}
+                file={pdfFile}
                 onLoadSuccess={onDocumentLoadSuccess}
                 onLoadError={onDocumentLoadError}
+                onLoadProgress={({ loaded, total }) => setPdfLoadProgress({ loaded, total })}
                 loading={
                   <div className="flex items-center justify-center p-12">
-                    <div className={`h-8 w-8 border-2 ${t.loadingRing} border-t-transparent rounded-full animate-spin`} />
+                    <div className="flex flex-col items-center gap-3">
+                      <div className={`h-8 w-8 border-2 ${t.loadingRing} border-t-transparent rounded-full animate-spin`} />
+                      <span className={`text-xs ${t.muted}`}>
+                        {pdfLoadProgress?.total
+                          ? `A carregar ${formatBytes(pdfLoadProgress.loaded)} de ${formatBytes(pdfLoadProgress.total)}`
+                          : "A carregar documento PDF…"}
+                      </span>
+                      {pdfLoadProgress?.total ? (
+                        <progress
+                          className="w-56 accent-indigo-500"
+                          max={pdfLoadProgress.total}
+                          value={pdfLoadProgress.loaded}
+                          aria-label="Progresso do PDF"
+                        />
+                      ) : null}
+                    </div>
                   </div>
                 }
                 className="flex justify-center"
@@ -556,10 +705,24 @@ export function BookReader({
                   renderAnnotationLayer={false}
                   renderTextLayer={false}
                   className="max-w-full"
+                  onRenderError={(error) => {
+                    setErrorInfo({
+                      message: error.message || String(error),
+                      kind: "render",
+                    });
+                  }}
                 />
               </Document>
             </div>
           </div>
+        ) : format === "EPUB" && epubData ? (
+          <EpubReader
+            bookData={epubData}
+            initialChapter={initialPage}
+            theme={theme}
+            onProgress={handleEpubProgress}
+            onError={handleEpubError}
+          />
         ) : null}
       </div>
 

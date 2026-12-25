@@ -6,11 +6,16 @@ import { validateOrigin } from "@/lib/security";
 import { getCatalogPublicSetting } from "@/lib/settings";
 import { canViewBookCatalog, publicBookSelect } from "@/lib/book-catalog";
 import {
+  FileValidationError,
   bookFileExists,
+  getBookFilePath,
   isPrivateBookBlobUrl,
   isRemoteUrl,
   isVercelRuntime,
+  validateStoredBlobFile,
+  validateUploadedFile,
 } from "@/lib/storage";
+import fs from "fs";
 
 // Força execução dinâmica em runtime — nunca pré-renderiza durante o build
 export const dynamic = "force-dynamic";
@@ -112,6 +117,10 @@ export async function POST(req: NextRequest) {
     }
 
     const fileUrl = body.fileUrl.trim();
+    const format = body.format || "PDF";
+    if (format !== "PDF" && format !== "EPUB") {
+      return NextResponse.json({ erro: "Formato do livro inválido" }, { status: 400 });
+    }
     const validPrivateBlob = isPrivateBookBlobUrl(fileUrl);
     const validLocalBook = !isRemoteUrl(fileUrl) && !isVercelRuntime() && bookFileExists(fileUrl);
     if (!validPrivateBlob && !validLocalBook) {
@@ -121,6 +130,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (validPrivateBlob) {
+      await validateStoredBlobFile(fileUrl, "book", format);
+    } else {
+      const localBytes = fs.readFileSync(getBookFilePath(fileUrl));
+      const localFile = new File([new Uint8Array(localBytes)], fileUrl, {
+        type: format === "PDF" ? "application/pdf" : "application/epub+zip",
+      });
+      await validateUploadedFile(localFile, "book", format);
+    }
+
     const livro = await prisma.book.create({
       data: {
         title: body.title,
@@ -128,7 +147,7 @@ export async function POST(req: NextRequest) {
         description: body.description,
         category: body.category || "Geral",
         price: body.price !== undefined ? parseFloat(body.price) : 0,
-        format: body.format || "PDF",
+        format,
         coverUrl: body.coverUrl || null,
         fileUrl,
         pages: body.pages ? parseInt(body.pages, 10) : null,
@@ -140,6 +159,9 @@ export async function POST(req: NextRequest) {
       headers: { "Cache-Control": "private, no-store, no-cache, must-revalidate" },
     });
   } catch (error: any) {
+    if (error instanceof FileValidationError) {
+      return NextResponse.json({ erro: error.message }, { status: 400 });
+    }
     console.error("Erro ao cadastrar livro:", error);
     return NextResponse.json({ erro: "Erro ao cadastrar o livro" }, { status: 500 });
   }
