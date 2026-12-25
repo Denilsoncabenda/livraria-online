@@ -41,6 +41,8 @@ export async function GET(
     return NextResponse.json({
       ...book,
       price: Number(book.price),
+    }, {
+      headers: { "Cache-Control": "private, no-store, no-cache, must-revalidate" },
     });
   } catch (error: any) {
     return NextResponse.json(
@@ -188,7 +190,9 @@ export async function PUT(
       },
     });
 
-    return NextResponse.json({ sucesso: true, book: updatedBook });
+    return NextResponse.json({ sucesso: true, book: updatedBook }, {
+      headers: { "Cache-Control": "private, no-store, no-cache, must-revalidate" },
+    });
   } catch (error: any) {
     // Rollback best-effort apenas dos ficheiros recém-enviados nesta requisição
     await deleteCreatedFileBestEffort(newlyUploadedBookUrl, "book");

@@ -82,7 +82,9 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    return NextResponse.json(result);
+    return NextResponse.json(result, {
+      headers: { "Cache-Control": "private, no-store, no-cache, must-revalidate" },
+    });
   } catch (error) {
     console.error("Falha no fluxo de upload directo Blob:", error);
     return NextResponse.json({ error: "Não foi possível autorizar o upload" }, { status: 400 });

@@ -2,14 +2,31 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { bookFileExists, getBookFilePath, getStoredBookResponse, isRemoteUrl } from "@/lib/storage";
+import {
+  bookFileExists,
+  getBookFilePath,
+  getStoredBookResponse,
+  isPrivateBookBlobUrl,
+  isRemoteUrl,
+} from "@/lib/storage";
 import { verifyBookAccessToken } from "@/lib/signed-url";
 import { isAllowedReferer, getSafeErrorMessage } from "@/lib/security";
 import { logAudit, extractClientInfo } from "@/lib/audit-log";
-import { canReadBook, hasUserBookPurchase } from "@/lib/book-entitlement";
+import {
+  authorizeBookRead,
+  isBookAccessTokenBoundToUser,
+} from "@/lib/book-entitlement";
 import fs from "fs";
 
 export const dynamic = "force-dynamic";
+
+const NO_STORE_HEADERS = {
+  "Cache-Control": "private, no-store, no-cache, must-revalidate",
+};
+
+function jsonNoStore(body: unknown, status = 200) {
+  return NextResponse.json(body, { status, headers: NO_STORE_HEADERS });
+}
 
 // GET /api/livros/[id]/stream -> envia stream inline do PDF para o leitor online
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
@@ -21,10 +38,28 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 
     // 1. Verificação Anti-Hotlinking (permite requisições legítimas do leitor/browser)
     if (!isAllowedReferer(req)) {
-      return NextResponse.json(
+      return jsonNoStore(
         { erro: "Acesso externo não autorizado (Hotlinking proibido)" },
-        { status: 403 }
+        403,
       );
+    }
+
+    const session = await getServerSession(authOptions);
+    const sessionUser = session?.user as any;
+    if (!sessionUser?.id) {
+      return jsonNoStore({ erro: "Autenticação necessária" }, 401);
+    }
+
+    if (signedToken) {
+      let payload;
+      try {
+        payload = await verifyBookAccessToken(signedToken);
+      } catch {
+        return jsonNoStore({ erro: "Token de leitura inválido ou expirado" }, 401);
+      }
+      if (!isBookAccessTokenBoundToUser(payload, bookId, String(sessionUser.id))) {
+        return jsonNoStore({ erro: "Token de leitura não corresponde à sessão" }, 403);
+      }
     }
 
     const livro = await prisma.book.findUnique({
@@ -32,80 +67,30 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     });
 
     if (!livro) {
-      return NextResponse.json({ erro: "Livro não encontrado" }, { status: 404 });
+      return jsonNoStore({ erro: "Livro não encontrado" }, 404);
     }
 
-    const isFree = Number(livro.price) === 0;
-    let isAuthorized = isFree;
-    let tokenUserId: string | null = null;
-    let authUser: { id?: string; email?: string; name?: string; role?: string } = {};
-
-    // 2. Validação por Token Assinado Temporário
-    if (signedToken) {
-      try {
-        const payload = await verifyBookAccessToken(signedToken);
-        if (payload.bookId === bookId) {
-          tokenUserId = payload.userId;
-          if (payload.userId === "guest" && isFree) {
-            isAuthorized = true;
-          }
-        }
-      } catch {
-        // Se o token falhar, continua para tentar validação por sessão
-      }
-    }
-
-    // 3. Validação por Sessão Autenticada (Garante acesso ao comprador mesmo sem token)
-    if (!isAuthorized) {
-      const session = await getServerSession(authOptions);
-
-      if (isFree && session?.user) {
-        authUser = {
-          id: (session.user as any).id,
-          email: (session.user as any).email,
-          name: (session.user as any).name,
-          role: (session.user as any).role,
-        };
-      } else if (session?.user) {
-        const userId = (session.user as any).id;
-        const userRole = (session.user as any).role;
-        authUser = {
-          id: userId,
-          email: (session.user as any).email,
-          name: (session.user as any).name,
-          role: userRole,
-        };
-
-        const hasPurchase = userRole !== "ADMIN" && !isFree
-          ? await hasUserBookPurchase(userId, livro.id)
-          : false;
-        isAuthorized = canReadBook({ isFree, isAdmin: userRole === "ADMIN", hasPurchase });
-      }
-    }
-
-    if (!isAuthorized && tokenUserId && tokenUserId !== "guest") {
-      const tokenUser = await prisma.user.findUnique({
-        where: { id: tokenUserId },
-        select: { id: true, name: true, email: true, role: true, isActive: true },
-      });
-      if (tokenUser?.isActive) {
-        authUser = tokenUser;
-        const hasPurchase = tokenUser.role !== "ADMIN" && !isFree
-          ? await hasUserBookPurchase(tokenUser.id, livro.id)
-          : false;
-        isAuthorized = canReadBook({ isFree, isAdmin: tokenUser.role === "ADMIN", hasPurchase });
-      }
-    }
-
-    if (!isAuthorized) {
-      return NextResponse.json(
-        { erro: "Você precisa adquirir este livro para lê-lo na íntegra" },
-        { status: 403 }
+    const access = await authorizeBookRead(sessionUser, livro);
+    if (!access.authorized) {
+      return jsonNoStore(
+        { erro: "Você não possui permissão para ler este livro" },
+        access.status,
       );
     }
 
+    const authUser = {
+      id: sessionUser.id,
+      email: sessionUser.email,
+      name: sessionUser.name,
+      role: sessionUser.role,
+    };
+    const isFree = Number(livro.price) === 0;
+
     if (!bookFileExists(livro.fileUrl)) {
-      return NextResponse.json({ erro: "Arquivo do livro não encontrado no servidor" }, { status: 404 });
+      return jsonNoStore({ erro: "Arquivo do livro não encontrado no servidor" }, 404);
+    }
+    if (isRemoteUrl(livro.fileUrl) && !isPrivateBookBlobUrl(livro.fileUrl)) {
+      return jsonNoStore({ erro: "Arquivo indisponível: o armazenamento do livro não é privado" }, 404);
     }
 
     // Grava log de início de leitura online (apenas se for requisição inicial)
@@ -133,7 +118,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     const contentType = livro.format === "PDF" ? "application/pdf" : "application/epub+zip";
     const contentDisposition = `inline; filename="${encodeURIComponent(livro.title)}.${livro.format.toLowerCase()}"`;
 
-    // Blob público legado e Blob privado novo são sempre servidos por esta rota autorizada.
+    // Só ficheiros Blob privados podem ser servidos pelo servidor.
     if (isRemoteUrl(livro.fileUrl)) {
       const stored = await getStoredBookResponse(livro.fileUrl, rangeHeader);
       const responseHeaders = new Headers({
@@ -167,9 +152,9 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     });
   } catch (error: any) {
     console.error("Erro ao servir stream do livro:", error);
-    return NextResponse.json(
+    return jsonNoStore(
       { erro: getSafeErrorMessage(error, "Erro ao carregar o arquivo do livro") },
-      { status: 500 }
+      500,
     );
   }
 }

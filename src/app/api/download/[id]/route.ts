@@ -2,14 +2,31 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { bookFileExists, getBookFilePath, getStoredBookResponse, isRemoteUrl } from "@/lib/storage";
+import {
+  bookFileExists,
+  getBookFilePath,
+  getStoredBookResponse,
+  isPrivateBookBlobUrl,
+  isRemoteUrl,
+} from "@/lib/storage";
 import { verifyBookAccessToken } from "@/lib/signed-url";
 import { isAllowedReferer, getSafeErrorMessage } from "@/lib/security";
 import { logAudit, extractClientInfo } from "@/lib/audit-log";
-import { canReadBook, hasUserBookPurchase } from "@/lib/book-entitlement";
+import {
+  authorizeBookRead,
+  isBookAccessTokenBoundToUser,
+} from "@/lib/book-entitlement";
 import fs from "fs";
 
 export const dynamic = "force-dynamic";
+
+const NO_STORE_HEADERS = {
+  "Cache-Control": "private, no-store, no-cache, must-revalidate",
+};
+
+function jsonNoStore(body: unknown, status = 200) {
+  return NextResponse.json(body, { status, headers: NO_STORE_HEADERS });
+}
 
 // GET /api/download/[id] -> baixa o arquivo do livro, se o usuário tiver acesso
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
@@ -21,82 +38,52 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 
     // 1. Verificação Anti-Hotlinking
     if (!isAllowedReferer(req)) {
-      return NextResponse.json(
+      return jsonNoStore(
         { erro: "Acesso externo não autorizado" },
-        { status: 403 }
+        403,
       );
+    }
+
+    const session = await getServerSession(authOptions);
+    const sessionUser = session?.user as any;
+    if (!sessionUser?.id) {
+      return jsonNoStore({ erro: "Não autenticado. Faça login para baixar." }, 401);
+    }
+
+    if (signedToken) {
+      let payload;
+      try {
+        payload = await verifyBookAccessToken(signedToken);
+      } catch {
+        return jsonNoStore({ erro: "Token de leitura inválido ou expirado" }, 401);
+      }
+      if (!isBookAccessTokenBoundToUser(payload, bookId, String(sessionUser.id))) {
+        return jsonNoStore({ erro: "Token de leitura não corresponde à sessão" }, 403);
+      }
     }
 
     const livro = await prisma.book.findUnique({ where: { id: bookId } });
     if (!livro) {
-      return NextResponse.json({ erro: "Livro não encontrado" }, { status: 404 });
+      return jsonNoStore({ erro: "Livro não encontrado" }, 404);
     }
 
-    const isFree = Number(livro.price) === 0;
-    let isAuthorized = false;
-    let tokenUserId: string | null = null;
-    let authUser: { id?: string; email?: string; name?: string; role?: string } = {};
-
-    // 2. Token Assinado
-    if (signedToken) {
-      try {
-        const payload = await verifyBookAccessToken(signedToken);
-        if (payload.bookId === bookId) {
-          tokenUserId = payload.userId;
-          authUser.id = payload.userId;
-          if (payload.userId === "guest" && isFree) {
-            isAuthorized = true;
-          }
-        }
-      } catch {
-        // Continua para sessão
-      }
+    const access = await authorizeBookRead(sessionUser, livro);
+    if (!access.authorized) {
+      return jsonNoStore({ erro: "Você não possui permissão para baixar este livro" }, access.status);
     }
 
-    // 3. Sessão Autenticada
-    if (!isAuthorized) {
-      const session = await getServerSession(authOptions);
-      if (!session?.user && (!tokenUserId || tokenUserId === "guest")) {
-        return NextResponse.json({ erro: "Não autenticado. Faça login para baixar." }, { status: 401 });
-      }
-
-      if (session?.user) {
-        const userId = (session.user as any).id;
-        const userRole = (session.user as any).role;
-        authUser = {
-          id: userId,
-          email: (session.user as any).email,
-          name: (session.user as any).name,
-          role: userRole,
-        };
-
-        const hasPurchase = userRole !== "ADMIN" && !isFree
-          ? await hasUserBookPurchase(userId, livro.id)
-          : false;
-        isAuthorized = canReadBook({ isFree, isAdmin: userRole === "ADMIN", hasPurchase });
-      }
-    }
-
-    if (!isAuthorized && tokenUserId && tokenUserId !== "guest") {
-      const tokenUser = await prisma.user.findUnique({
-        where: { id: tokenUserId },
-        select: { id: true, name: true, email: true, role: true, isActive: true },
-      });
-      if (tokenUser?.isActive) {
-        authUser = tokenUser;
-        const hasPurchase = tokenUser.role !== "ADMIN" && !isFree
-          ? await hasUserBookPurchase(tokenUser.id, livro.id)
-          : false;
-        isAuthorized = canReadBook({ isFree, isAdmin: tokenUser.role === "ADMIN", hasPurchase });
-      }
-    }
-
-    if (!isAuthorized) {
-      return NextResponse.json({ erro: "Você precisa comprar este livro para poder baixá-lo" }, { status: 403 });
-    }
+    const authUser = {
+      id: sessionUser.id,
+      email: sessionUser.email,
+      name: sessionUser.name,
+      role: sessionUser.role,
+    };
 
     if (!bookFileExists(livro.fileUrl)) {
-      return NextResponse.json({ erro: "Arquivo não encontrado no servidor" }, { status: 404 });
+      return jsonNoStore({ erro: "Arquivo não encontrado no servidor" }, 404);
+    }
+    if (isRemoteUrl(livro.fileUrl) && !isPrivateBookBlobUrl(livro.fileUrl)) {
+      return jsonNoStore({ erro: "Arquivo indisponível: o armazenamento do livro não é privado" }, 404);
     }
 
     // Registo de auditoria de download
@@ -122,7 +109,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     const contentType = livro.format === "PDF" ? "application/pdf" : "application/epub+zip";
     const contentDisposition = `attachment; filename="${sanitizedTitle}.${livro.format.toLowerCase()}"`;
 
-    // Blob público legado e Blob privado novo são sempre enviados por esta rota autorizada.
+    // Só ficheiros Blob privados podem ser enviados pelo servidor.
     if (isRemoteUrl(livro.fileUrl)) {
       const stored = await getStoredBookResponse(livro.fileUrl);
       const responseHeaders = new Headers({
@@ -151,9 +138,9 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     });
   } catch (error: any) {
     console.error("Erro no download do livro:", error);
-    return NextResponse.json(
+    return jsonNoStore(
       { erro: getSafeErrorMessage(error, "Erro ao baixar arquivo do livro") },
-      { status: 500 }
+      500,
     );
   }
 }

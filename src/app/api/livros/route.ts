@@ -3,6 +3,14 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { validateOrigin } from "@/lib/security";
+import { getCatalogPublicSetting } from "@/lib/settings";
+import { canViewBookCatalog, publicBookSelect } from "@/lib/book-catalog";
+import {
+  bookFileExists,
+  isPrivateBookBlobUrl,
+  isRemoteUrl,
+  isVercelRuntime,
+} from "@/lib/storage";
 
 // Força execução dinâmica em runtime — nunca pré-renderiza durante o build
 export const dynamic = "force-dynamic";
@@ -10,6 +18,20 @@ export const dynamic = "force-dynamic";
 // GET /api/livros -> lista livros do catálogo (com busca opcional ?q= e filtro ?category=)
 export async function GET(req: NextRequest) {
   try {
+    const [session, settings] = await Promise.all([
+      getServerSession(authOptions),
+      getCatalogPublicSetting(),
+    ]);
+    if (!canViewBookCatalog(Boolean(session?.user), settings)) {
+      return NextResponse.json(
+        { erro: "O catálogo está disponível apenas para utilizadores autenticados" },
+        {
+          status: 401,
+          headers: { "Cache-Control": "private, no-store, no-cache, must-revalidate" },
+        },
+      );
+    }
+
     const { searchParams } = new URL(req.url);
     const q = searchParams.get("q")?.trim() || undefined;
     const category = searchParams.get("category")?.trim() || undefined;
@@ -31,25 +53,21 @@ export async function GET(req: NextRequest) {
     const livros = await prisma.book.findMany({
       where: Object.keys(whereClause).length > 0 ? whereClause : undefined,
       orderBy: { createdAt: "desc" },
-      select: {
-        id: true,
-        title: true,
-        author: true,
-        description: true,
-        category: true,
-        price: true,
-        format: true,
-        coverUrl: true,
-        pages: true,
-        createdAt: true,
-        updatedAt: true,
-      },
+      select: publicBookSelect,
     });
 
-    return NextResponse.json(livros);
+    return NextResponse.json(livros, {
+      headers: { "Cache-Control": "private, no-store, no-cache, must-revalidate" },
+    });
   } catch (error: any) {
     console.error("Erro ao listar livros:", error);
-    return NextResponse.json({ erro: "Erro ao buscar livros" }, { status: 500 });
+    return NextResponse.json(
+      { erro: "Erro ao buscar livros" },
+      {
+        status: 500,
+        headers: { "Cache-Control": "private, no-store, no-cache, must-revalidate" },
+      },
+    );
   }
 }
 
@@ -80,10 +98,26 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
 
-    if (!body.title || !body.author || !body.description || !body.fileUrl) {
+    if (
+      !body.title ||
+      !body.author ||
+      !body.description ||
+      typeof body.fileUrl !== "string" ||
+      !body.fileUrl.trim()
+    ) {
       return NextResponse.json(
         { erro: "Preencha todos os campos obrigatórios (título, autor, descrição e arquivo)" },
         { status: 400 }
+      );
+    }
+
+    const fileUrl = body.fileUrl.trim();
+    const validPrivateBlob = isPrivateBookBlobUrl(fileUrl);
+    const validLocalBook = !isRemoteUrl(fileUrl) && !isVercelRuntime() && bookFileExists(fileUrl);
+    if (!validPrivateBlob && !validLocalBook) {
+      return NextResponse.json(
+        { erro: "O ficheiro do livro deve estar num Blob privado ou no armazenamento local de desenvolvimento" },
+        { status: 400 },
       );
     }
 
@@ -96,12 +130,15 @@ export async function POST(req: NextRequest) {
         price: body.price !== undefined ? parseFloat(body.price) : 0,
         format: body.format || "PDF",
         coverUrl: body.coverUrl || null,
-        fileUrl: body.fileUrl,
+        fileUrl,
         pages: body.pages ? parseInt(body.pages, 10) : null,
       },
     });
 
-    return NextResponse.json(livro, { status: 201 });
+    return NextResponse.json(livro, {
+      status: 201,
+      headers: { "Cache-Control": "private, no-store, no-cache, must-revalidate" },
+    });
   } catch (error: any) {
     console.error("Erro ao cadastrar livro:", error);
     return NextResponse.json({ erro: "Erro ao cadastrar o livro" }, { status: 500 });

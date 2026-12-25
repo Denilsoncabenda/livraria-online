@@ -15,7 +15,7 @@ test("pedido concluído e pago concede acesso ao livro", () => {
 
 test("pedido reembolsado deixa de conceder acesso", () => {
   const hasPurchase = hasValidBookPurchase([{ status: "REFUNDED", paymentStatus: "REFUNDED" }], true);
-  assert.equal(canReadBook({ isFree: false, isAdmin: false, hasPurchase }), false);
+  assert.equal(canReadBook({ isAuthenticated: true, isFree: false, isAdmin: false, hasPurchase }), false);
 });
 
 test("outra aquisição concluída e paga preserva o acesso depois do reembolso", () => {
@@ -85,7 +85,11 @@ test("recalcular aquisição sem alterar progresso nem dados da linha", () => {
 test("a mesma regra bloqueia o streaming de PDF e EPUB após o reembolso", () => {
   const hasPurchase = hasValidBookPurchase([{ status: "REFUNDED", paymentStatus: "REFUNDED" }]);
   for (const format of ["PDF", "EPUB"]) {
-    assert.equal(canReadBook({ isFree: false, isAdmin: false, hasPurchase }), false, format);
+    assert.equal(
+      canReadBook({ isAuthenticated: true, isFree: false, isAdmin: false, hasPurchase }),
+      false,
+      format,
+    );
   }
 });
 

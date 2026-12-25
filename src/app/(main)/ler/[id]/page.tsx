@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { notFound, redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { hasUserBookPurchase } from "@/lib/book-entitlement";
+import { canAuthenticatedUserReadBook } from "@/lib/book-entitlement";
 import dynamicImport from "next/dynamic";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +30,10 @@ export default async function LerLivroPage({
   params: { id: string };
 }) {
   const session = await getServerSession(authOptions);
+  if (!session?.user) {
+    redirect(`/login?callbackUrl=/ler/${params.id}`);
+  }
+
   const userRole = (session?.user as any)?.role;
   if (userRole === "ADMIN") {
     redirect(`/admin/ler/${params.id}`);
@@ -43,32 +47,22 @@ export default async function LerLivroPage({
     return notFound();
   }
 
-  // Verifica permissão se for pago
-  const isFree = Number(livro.price) === 0;
   let lastPageRead = 1;
 
-  if (session?.user) {
-    const userId = (session.user as any).id;
-    const userRole = (session.user as any).role;
+  const userId = (session.user as any).id as string;
+  const userBook = await prisma.userBook.findUnique({
+    where: {
+      userId_bookId: { userId, bookId: livro.id },
+    },
+    select: { lastPageRead: true },
+  });
 
-    const userBook = await prisma.userBook.findUnique({
-      where: {
-        userId_bookId: { userId, bookId: livro.id },
-      },
-    });
+  if (userBook) {
+    lastPageRead = Math.max(1, userBook.lastPageRead);
+  }
 
-    if (userBook) {
-      lastPageRead = Math.max(1, userBook.lastPageRead);
-    }
-
-    const hasPurchase = userRole !== "ADMIN" && !isFree
-      ? await hasUserBookPurchase(userId, livro.id)
-      : false;
-    if (!isFree && userRole !== "ADMIN" && !hasPurchase) {
-      redirect(`/livro/${livro.id}`);
-    }
-  } else if (!isFree) {
-    redirect(`/login?callbackUrl=/ler/${livro.id}`);
+  if (!(await canAuthenticatedUserReadBook(session.user as any, livro))) {
+    redirect(`/livro/${livro.id}`);
   }
 
   return (

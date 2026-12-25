@@ -1,7 +1,7 @@
 import crypto from "crypto";
 
-/** Duração padrão do token de acesso ao livro: 1 hora (3600 segundos) */
-const DEFAULT_EXPIRY_SECONDS = 60 * 60;
+/** Duração padrão do token de acesso ao livro: 15 minutos. */
+const DEFAULT_EXPIRY_SECONDS = 15 * 60;
 
 function getSigningSecret(): string {
   const secret = process.env.NEXTAUTH_SECRET;
@@ -26,6 +26,9 @@ export async function generateBookAccessToken(
   userId: string,
   expirySeconds = DEFAULT_EXPIRY_SECONDS
 ): Promise<string> {
+  if (!bookId || !userId || userId === "guest") {
+    throw new Error("Token de leitura exige um utilizador autenticado.");
+  }
   const exp = Math.floor(Date.now() / 1000) + expirySeconds;
   const payload: BookAccessPayload = { bookId, userId, exp };
   const secret = getSigningSecret();
@@ -74,8 +77,20 @@ export async function verifyBookAccessToken(token: string): Promise<BookAccessPa
   const decoded = Buffer.from(payloadString, "base64url").toString("utf-8");
   const payload: BookAccessPayload = JSON.parse(decoded);
 
+  if (
+    !payload ||
+    typeof payload.bookId !== "string" ||
+    !payload.bookId ||
+    typeof payload.userId !== "string" ||
+    !payload.userId ||
+    payload.userId === "guest" ||
+    !Number.isSafeInteger(payload.exp)
+  ) {
+    throw new Error("Conteúdo do token inválido");
+  }
+
   const now = Math.floor(Date.now() / 1000);
-  if (payload.exp && now > payload.exp) {
+  if (now >= payload.exp) {
     throw new Error("Token de acesso expirado");
   }
 

@@ -142,7 +142,8 @@ export function BookReader({
 
     try {
       // 1. Obtém token temporário assinado para o livro
-      let streamUrl = `/api/livros/${bookId}/stream`;
+      const authenticatedStreamUrl = `/api/livros/${bookId}/stream`;
+      let streamUrl = authenticatedStreamUrl;
       try {
         const tokenRes = await fetch(`/api/livros/${bookId}/token`, {
           method: "POST",
@@ -180,7 +181,9 @@ export function BookReader({
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
 
-      setNativeStreamUrl(streamUrl);
+      // O modo nativo usa a sessão actual e volta a ser autorizado no servidor
+      // em cada pedido/range, sem depender de um token bearer na URL.
+      setNativeStreamUrl(authenticatedStreamUrl);
       setBlobUrl((prevUrl) => {
         if (prevUrl) URL.revokeObjectURL(prevUrl);
         return url;

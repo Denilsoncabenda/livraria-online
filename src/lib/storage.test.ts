@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   FileValidationError,
   getVercelBlobAccess,
+  getStoredBookResponse,
   isPrivateBookBlobUrl,
   validateUploadedFile,
 } from "./storage";
@@ -21,6 +22,14 @@ test("não confia em hosts externos nem em caminhos fora de books", () => {
   assert.equal(
     isPrivateBookBlobUrl("https://store.private.blob.vercel-storage.com/covers/sample.pdf"),
     false
+  );
+});
+
+test("stream de livro recusa Blob público sem tentar descarregar o conteúdo", async () => {
+  const publicUrl = "https://store.public.blob.vercel-storage.com/books/legacy.pdf";
+  await assert.rejects(
+    getStoredBookResponse(publicUrl),
+    /não está num Blob privado válido/,
   );
 });
 

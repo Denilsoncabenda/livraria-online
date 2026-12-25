@@ -60,7 +60,10 @@ export async function POST(req: NextRequest) {
         ? await saveCoverFile(file, uniqueFileName, buffer)
         : await saveBookFile(file, uniqueFileName, buffer);
 
-    return NextResponse.json({ fileUrl }, { status: 201 });
+    return NextResponse.json({ fileUrl }, {
+      status: 201,
+      headers: { "Cache-Control": "private, no-store, no-cache, must-revalidate" },
+    });
   } catch (error: any) {
     if (error instanceof FileValidationError) {
       return NextResponse.json({ erro: error.message }, { status: 400 });

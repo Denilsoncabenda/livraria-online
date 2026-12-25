@@ -123,7 +123,10 @@ export async function POST(req: NextRequest) {
       details: { title: book.title, price: Number(book.price), format: book.format },
     });
 
-    return NextResponse.json({ sucesso: true, book }, { status: 201 });
+    return NextResponse.json({ sucesso: true, book }, {
+      status: 201,
+      headers: { "Cache-Control": "private, no-store, no-cache, must-revalidate" },
+    });
   } catch (error: any) {
     // Rollback best-effort apenas dos ficheiros recém-criados nesta requisição
     await deleteCreatedFileBestEffort(createdBookUrl, "book");

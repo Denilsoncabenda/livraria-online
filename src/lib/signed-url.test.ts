@@ -13,6 +13,10 @@ test("book access tokens require a configured secret and verify their signature 
     await assert.rejects(generateBookAccessToken("book-1", "user-1"), /32 caracteres/);
 
     process.env.NEXTAUTH_SECRET = "unit-test-secret-with-more-than-32-characters";
+    await assert.rejects(
+      generateBookAccessToken("book-1", "guest"),
+      /utilizador autenticado/,
+    );
     const token = await generateBookAccessToken("book-1", "user-1", 60);
     const payload = await verifyBookAccessToken(token);
     assert.equal(payload.bookId, "book-1");
@@ -25,6 +29,16 @@ test("book access tokens require a configured secret and verify their signature 
 
     const expired = await generateBookAccessToken("book-1", "user-1", -1);
     await assert.rejects(verifyBookAccessToken(expired), /expirado/);
+
+    const malformedPayload = Buffer.from(JSON.stringify({ bookId: "book-1", userId: "guest", exp: 99_999_999_999 })).toString("base64url");
+    const guestSignature = (await import("node:crypto")).default
+      .createHmac("sha256", process.env.NEXTAUTH_SECRET)
+      .update(malformedPayload)
+      .digest("hex");
+    await assert.rejects(
+      verifyBookAccessToken(`${malformedPayload}.${guestSignature}`),
+      /Conteúdo do token inválido/,
+    );
   } finally {
     if (previousSecret === undefined) delete process.env.NEXTAUTH_SECRET;
     else process.env.NEXTAUTH_SECRET = previousSecret;

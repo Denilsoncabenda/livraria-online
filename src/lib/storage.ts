@@ -579,9 +579,8 @@ export async function getStoredBookResponse(
   status: number;
   headers: { get(name: string): string | null };
 }> {
-  const access = getVercelBlobAccess(fileUrl);
-  if (!access || !isAuthorizedVercelBlobUrl(fileUrl, "book")) {
-    throw new FileValidationError("URL de armazenamento inválido");
+  if (!isPrivateBookBlobUrl(fileUrl)) {
+    throw new FileValidationError("O ficheiro do livro não está num Blob privado válido");
   }
 
   const requestHeaders: Record<string, string> = {};
@@ -589,25 +588,17 @@ export async function getStoredBookResponse(
     requestHeaders.range = rangeHeader;
   }
 
-  if (access === "private") {
-    const token = getBlobToken("book", access);
-    if (!token) throw new StorageConfigurationError();
-    const blob = await get(fileUrl, { access, token, headers: requestHeaders });
-    if (!blob || blob.statusCode !== 200) {
-      throw new FileValidationError("Arquivo não encontrado no armazenamento");
-    }
-    return {
-      body: blob.stream,
-      status: blob.headers.get("content-range") ? 206 : 200,
-      headers: blob.headers,
-    };
-  }
-
-  const response = await fetch(fileUrl, { headers: requestHeaders, cache: "no-store" });
-  if (!response.ok || !response.body) {
+  const token = getBlobToken("book", "private");
+  if (!token) throw new StorageConfigurationError();
+  const blob = await get(fileUrl, { access: "private", token, headers: requestHeaders });
+  if (!blob || blob.statusCode !== 200) {
     throw new FileValidationError("Arquivo não encontrado no armazenamento");
   }
-  return { body: response.body, status: response.status, headers: response.headers };
+  return {
+    body: blob.stream,
+    status: blob.headers.get("content-range") ? 206 : 200,
+    headers: blob.headers,
+  };
 }
 
 async function readVercelBlobBuffer(

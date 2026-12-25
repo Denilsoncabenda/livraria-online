@@ -4,7 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { validateOrigin, getSafeErrorMessage } from "@/lib/security";
-import { canReadBook, hasUserBookPurchase } from "@/lib/book-entitlement";
+import { canAuthenticatedUserReadBook } from "@/lib/book-entitlement";
 
 export const dynamic = "force-dynamic";
 
@@ -46,12 +46,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ erro: "Número de página excede o total do livro" }, { status: 400 });
     }
 
-    const userRole = (session.user as any).role;
-    const isFree = Number(book.price ?? 0) === 0;
-    const hasPurchase = userRole !== "ADMIN" && !isFree
-      ? await hasUserBookPurchase(userId, bookId)
-      : false;
-    if (!canReadBook({ isFree, isAdmin: userRole === "ADMIN", hasPurchase })) {
+    if (!(await canAuthenticatedUserReadBook(session.user as any, book))) {
       return NextResponse.json({ erro: "NÃ£o tem acesso a este livro." }, { status: 403 });
     }
 

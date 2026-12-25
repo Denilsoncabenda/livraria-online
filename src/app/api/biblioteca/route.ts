@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { validateOrigin, getSafeErrorMessage } from "@/lib/security";
 import { applyUserBookPurchaseHistory } from "@/lib/book-entitlement";
+import { publicBookSelect } from "@/lib/book-catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -29,14 +30,16 @@ export async function GET() {
         OR: [{ saved: true }, { purchased: true }],
       },
       include: {
-        book: true,
+        book: { select: publicBookSelect },
       },
       orderBy: { savedAt: "desc" },
     });
     const biblioteca = (await applyUserBookPurchaseHistory(userId, userBookRecords))
       .filter((item) => item.saved || item.purchased);
 
-    return NextResponse.json(biblioteca);
+    return NextResponse.json(biblioteca, {
+      headers: { "Cache-Control": "private, no-store, no-cache, must-revalidate" },
+    });
   } catch (error: any) {
     console.error("Erro ao buscar biblioteca:", error);
     return NextResponse.json(

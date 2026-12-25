@@ -26,6 +26,24 @@ export async function getStoredSettings(): Promise<PlatformSettings> {
   return DEFAULT_SETTINGS;
 }
 
+/** Reads the catalog visibility flag fail-closed when the settings store is unavailable. */
+export async function getCatalogPublicSetting(): Promise<boolean> {
+  try {
+    const record = await prisma.systemSetting.findUnique({
+      where: { key: SETTINGS_KEY },
+      select: { value: true },
+    });
+    if (!record?.value) return DEFAULT_SETTINGS.catalogPublic;
+
+    const parsed = JSON.parse(record.value);
+    return typeof parsed.catalogPublic === "boolean"
+      ? parsed.catalogPublic
+      : DEFAULT_SETTINGS.catalogPublic;
+  } catch {
+    return false;
+  }
+}
+
 /** Persiste configurações na base de dados; não lê nem escreve JSON local. */
 export async function saveStoredSettings(settings: PlatformSettings): Promise<void> {
   const jsonValue = JSON.stringify(settings);
